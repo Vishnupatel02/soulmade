@@ -2,6 +2,19 @@
 
 Format: date, phase, what changed, files touched, tests performed, outstanding issues. Newest entry at the top.
 
+## 2026-12-23, Supabase Storage integration and product card hover-reveal polish
+
+### Key changes
+- **Storage infrastructure (`src/lib/storage/supabase.ts`, `src/lib/images.ts`, `src/app/api/admin/upload/route.ts`, `src/modules/admin/actions.ts`, `.env.example`, `src/lib/env.ts`, `next.config.ts`)**: kept Neon PostgreSQL + Drizzle untouched and added server-only Supabase Storage REST upload/delete support (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`). Preserved Cloudinary and local `public/uploads/` fallbacks. Remote image deletion cleans up Supabase objects when removed from a product.
+- **Product card hover animation (`src/components/storefront/ProductCard.tsx`, `src/app/globals.css`)**: added pure CSS hover-lift (`translateY(-4px)`), image scale (`scale(1.04)`), and smooth hover/focus reveal panel displaying name, price, availability, and "View product" on desktop pointer devices without layout shift. Touchscreens retain always-visible metadata below the photo. Respects `prefers-reduced-motion`.
+- **Tests**: added Supabase and local image URL resolution tests in `tests/unit/security-payments-validation.test.ts`.
+
+### Verification results
+- `npm run typecheck`: passed (0 errors).
+- `npm run test`: passed (2 files, 18/18 tests).
+- `npm run lint`: passed (0 errors).
+- `npm run build`: passed (32 routes).
+
 ## 2026-12-23, Dual purchase channel: Buy Directly / Buy on Meesho / Ask the Seller
 
 ### Key changes

@@ -20,6 +20,7 @@ import {
 } from "../../src/lib/payments/razorpay";
 import { canTransitionOrderStatus } from "../../src/modules/orders/state";
 import { checkRateLimit } from "../../src/lib/rate-limit";
+import { resolveProductImageUrl } from "../../src/lib/images";
 
 describe("security helpers", () => {
   it("hashes and verifies passwords with scrypt in constant time", () => {
@@ -191,5 +192,22 @@ describe("rate limiter", () => {
     expect(checkRateLimit(key, 2, 10000).allowed).toBe(true);
     expect(checkRateLimit(key, 2, 10000).allowed).toBe(true);
     expect(checkRateLimit(key, 2, 10000).allowed).toBe(false);
+  });
+});
+
+describe("image URL resolution", () => {
+  it("resolves Supabase Storage refs when SUPABASE_URL is set", () => {
+    const prev = process.env.SUPABASE_URL;
+    const prevBucket = process.env.SUPABASE_STORAGE_BUCKET;
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_STORAGE_BUCKET = "product-images";
+    expect(resolveProductImageUrl("supabase:products/abc.jpg")).toBe(
+      "https://example.supabase.co/storage/v1/object/public/product-images/products/abc.jpg"
+    );
+    expect(resolveProductImageUrl("/uploads/local.webp")).toBe("/uploads/local.webp");
+    if (prev === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = prev;
+    if (prevBucket === undefined) delete process.env.SUPABASE_STORAGE_BUCKET;
+    else process.env.SUPABASE_STORAGE_BUCKET = prevBucket;
   });
 });

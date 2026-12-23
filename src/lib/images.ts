@@ -1,15 +1,22 @@
+import { buildSupabasePublicUrl } from "@/lib/storage/supabase";
+
 /**
  * Resolves stored image identifiers into safe browser-renderable URLs.
  * Supports:
- * - Local dev uploads stored under /uploads/...
- * - Already-qualified https:// URLs
- * - Cloudinary public IDs when NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME or CLOUDINARY_CLOUD_NAME is set
+ * - Supabase Storage refs (`supabase:<objectPath>`)
+ * - Local dev uploads stored under `/uploads/...`
+ * - Already-qualified `https://` URLs
+ * - Cloudinary public IDs when `CLOUDINARY_CLOUD_NAME` is set
  */
 export function resolveProductImageUrl(
   publicId: string | null | undefined,
   cloudName?: string | null
 ): string | null {
   if (!publicId) return null;
+  if (publicId.startsWith("supabase:")) {
+    const objectPath = publicId.slice("supabase:".length);
+    return buildSupabasePublicUrl(objectPath);
+  }
   if (publicId.startsWith("/uploads/")) return publicId;
   if (publicId.startsWith("https://")) return publicId;
   const activeCloud = cloudName ?? process.env.CLOUDINARY_CLOUD_NAME;

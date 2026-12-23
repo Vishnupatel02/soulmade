@@ -3,6 +3,10 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { getAdminSession } from "@/modules/auth/session";
+import {
+  isSupabaseStorageConfigured,
+  uploadToSupabaseStorage,
+} from "@/lib/storage/supabase";
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
 const ALLOWED_MIME: Record<string, string> = {
@@ -68,7 +72,26 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // If Cloudinary is configured, upload via signed REST API
+  const safeFileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+
+  // 1. Primary: Supabase Storage (server-side service role, never exposed to client)
+  if (isSupabaseStorageConfigured()) {
+    const uploaded = await uploadToSupabaseStorage({
+      objectPath: `products/${safeFileName}`,
+      buffer,
+      contentType: file.type,
+    });
+    if (!uploaded.ok) {
+      return NextResponse.json({ error: uploaded.error }, { status: 502 });
+    }
+    return NextResponse.json({
+      ok: true,
+      provider: "supabase",
+      imageRef: uploaded.imageRef,
+    });
+  }
+
+  // 2. Fallback: Cloudinary (if configured)
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
@@ -99,11 +122,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, imageRef: data.public_id });
   }
 
-  // Local development fallback (safe random filename, never uses user filename)
-  const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+  // 3. Local development fallback (safe random filename, never uses user filename)
   const uploadsDir = path.join(process.cwd(), "public", "uploads");
   await mkdir(uploadsDir, { recursive: true });
-  await writeFile(path.join(uploadsDir, fileName), buffer);
+  await writeFile(path.join(uploadsDir, safeFileName), buffer);
 
-  return NextResponse.json({ ok: true, imageRef: `/uploads/${fileName}` });
+  return NextResponse.json({
+    ok: true,
+    provider: "local",
+    imageRef: `/uploads/${safeFileName}`,
+  });
 }

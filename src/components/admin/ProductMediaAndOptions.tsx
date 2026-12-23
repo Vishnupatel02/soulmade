@@ -93,8 +93,9 @@ export function ProductMediaAndOptions({
       <section className="space-y-4 border border-cotton-200 bg-cotton-100 p-6">
         <h2 className="type-h3 text-ink">Product photographs</h2>
         <p className="text-[0.875rem] text-ink-soft">
-          Allowed formats: JPG, PNG, WebP (max 8 MB, no SVG). Uses Cloudinary when
-          configured, otherwise saves to local <code>public/uploads/</code>.
+          Allowed formats: JPG, PNG, WebP (max 8 MB, no SVG). Uses Supabase
+          Storage when configured, Cloudinary as fallback, or local{" "}
+          <code>public/uploads/</code> in development.
         </p>
 
         {uploadError && (

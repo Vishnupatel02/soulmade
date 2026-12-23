@@ -165,6 +165,42 @@ body {
   top: 12px;
 }
 
+/* Product card subtle hover-lift, image scale, and reveal panel (CSS only, no layout shift) */
+.product-card {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.product-card-image {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-card-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 220ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover,
+  .product-card:focus-within {
+    transform: translateY(-4px);
+  }
+
+  .product-card:hover .product-card-image,
+  .product-card:focus-within .product-card-image {
+    transform: scale(1.04);
+  }
+
+  .product-card:hover .product-card-reveal,
+  .product-card:focus-within .product-card-reveal {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *,

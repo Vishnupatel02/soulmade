@@ -52,8 +52,9 @@ npm run dev
 
 ## Optional Credentials (`.env.local`)
 
-- `DATABASE_URL`: PostgreSQL / Neon connection string (required for saving products, carts, orders, enquiries, and admin login).
-- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: product image hosting. When omitted, admin uploads fall back safely to local `public/uploads/` (JPG/PNG/WebP, max 8 MB, magic-byte checked, no SVG).
+- `DATABASE_URL`: Neon PostgreSQL connection string (required for saving products, carts, orders, enquiries, and admin login).
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` (default `product-images`): primary product image storage (server-side only; never expose service-role key to browser). Create a public-read bucket in Supabase Storage.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: optional fallback image storage. When neither Supabase nor Cloudinary is set, admin uploads fall back safely to local `public/uploads/` (JPG/PNG/WebP, max 8 MB, magic-byte checked, no SVG).
 - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: India hosted checkout (UPI, cards, net banking) and webhook verification. Disabled for live transactions until configured; manual UPI confirmation works by default.
 - `RESEND_API_KEY`, `EMAIL_FROM`, `ORDER_NOTIFICATION_EMAIL`: transactional email notifications. Safely skipped/queued when unconfigured.
 

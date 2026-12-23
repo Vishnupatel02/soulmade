@@ -38,6 +38,7 @@ import {
   type OrderStatus,
 } from "@/modules/orders/state";
 import { enqueueNotification } from "@/lib/notifications";
+import { deleteFromSupabaseStorage } from "@/lib/storage/supabase";
 
 /* -------------------------------------------------------------------------- */
 /*  Auth                                                                      */
@@ -312,6 +313,14 @@ export async function deleteProductImageAction(
 ): Promise<void> {
   await requireAdmin();
   const db = getDb();
+  const [img] = await db
+    .select({ cloudinaryPublicId: productImages.cloudinaryPublicId })
+    .from(productImages)
+    .where(eq(productImages.id, imageId))
+    .limit(1);
+  if (img?.cloudinaryPublicId) {
+    await deleteFromSupabaseStorage(img.cloudinaryPublicId);
+  }
   await db.delete(productImages).where(eq(productImages.id, imageId));
   revalidatePath(`/admin/products/${productId}`);
   revalidatePath("/shop");
