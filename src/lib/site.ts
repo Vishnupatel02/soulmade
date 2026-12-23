@@ -9,9 +9,10 @@ export const SITE_CONFIG = {
   brandSubtitle: "handcrafted gifts",
   fullBrandTitle: "soulmade handcrafted gifts",
   tagline: "Handcrafted bouquets, mould art, resin art, and photo frames.",
+  whatsappDisplay: "+91 90529 11475",
+  whatsappUrl: "https://wa.me/919052911475",
   instagramHandle: "@soul.made69",
-  instagramUrl:
-    "https://www.instagram.com/soul.made69?lqvp=MWFibm5oZHdianlpZQ==",
+  instagramUrl: "https://www.instagram.com/soul.made69/",
   logoPath: "/brand/logo.png",
 } as const;
 

@@ -32,10 +32,11 @@ export function SiteHeader({
   const [compact, setCompact] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const displayName = brandName?.trim() || SITE_CONFIG.brandName;
-  const whatsappUrl = buildWhatsAppUrl(
-    whatsappNumber,
-    "Hello, I need help with soulmade handcrafted gifts."
-  );
+  const whatsappUrl =
+    buildWhatsAppUrl(
+      whatsappNumber,
+      "Hello, I need help with soulmade handcrafted gifts."
+    ) ?? SITE_CONFIG.whatsappUrl;
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 120);

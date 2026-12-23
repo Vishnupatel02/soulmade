@@ -18,13 +18,14 @@ export function SiteFooter({
 
   return (
     <footer className="bg-indigo-vat text-cotton-50">
-      <div className="site-container py-12 md:py-16">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
+      <div className="site-container py-14 md:py-20">
+        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-12">
+          {/* Editorial brand column */}
+          <div className="space-y-4 lg:col-span-5">
             <div className="flex items-center gap-3">
-              <BrandLogo className="h-9 w-auto max-w-[140px] shrink-0 object-contain" />
+              <BrandLogo className="h-10 w-auto max-w-[140px] shrink-0 object-contain" />
               <div className="leading-tight">
-                <p className="font-display text-[1.4rem] font-semibold">
+                <p className="font-display text-[1.5rem] font-semibold tracking-[-0.02em]">
                   {displayName}
                 </p>
                 <p className="text-[0.75rem] tracking-[0.04em] text-cotton-50/75">
@@ -32,30 +33,35 @@ export function SiteFooter({
                 </p>
               </div>
             </div>
-            <p className="max-w-[30ch] text-[0.9375rem] text-cotton-50/85">
+            <p className="max-w-[34ch] text-[0.9375rem] leading-relaxed text-cotton-50/85">
               {SITE_CONFIG.tagline}
             </p>
-            {contactPhone && (
-              <p className="text-[0.875rem] text-cotton-50/90">{contactPhone}</p>
-            )}
-            {contactEmail && (
-              <p className="text-[0.875rem] text-cotton-50/90">{contactEmail}</p>
-            )}
-            <a
-              href={SITE_CONFIG.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block text-[0.875rem] font-bold text-cotton-50 underline underline-offset-4 hover:text-cotton-100"
-            >
-              Instagram {SITE_CONFIG.instagramHandle}
-            </a>
+            <div className="space-y-1.5 pt-1 text-[0.9375rem]">
+              <p>
+                <a
+                  href={SITE_CONFIG.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-cotton-50 underline underline-offset-4 hover:text-cotton-100"
+                >
+                  WhatsApp us: {SITE_CONFIG.whatsappDisplay}
+                </a>
+              </p>
+              {contactPhone && (
+                <p className="text-[0.875rem] text-cotton-50/85">{contactPhone}</p>
+              )}
+              {contactEmail && (
+                <p className="text-[0.875rem] text-cotton-50/85">{contactEmail}</p>
+              )}
+            </div>
           </div>
 
-          <div className="space-y-3">
+          {/* Categories */}
+          <div className="space-y-3 lg:col-span-2">
             <p className="text-[0.8125rem] font-bold text-cotton-50">
               Categories
             </p>
-            <ul className="space-y-2 text-[0.9375rem] text-cotton-50/85">
+            <ul className="space-y-2.5 text-[0.9375rem] text-cotton-50/85">
               {PRIMARY_NAV_CATEGORIES.map((category) => (
                 <li key={category.slug}>
                   <Link
@@ -77,15 +83,16 @@ export function SiteFooter({
             </ul>
           </div>
 
-          <div className="space-y-3">
+          {/* Orders */}
+          <div className="space-y-3 lg:col-span-2">
             <p className="text-[0.8125rem] font-bold text-cotton-50">Orders</p>
-            <ul className="space-y-2 text-[0.9375rem] text-cotton-50/85">
+            <ul className="space-y-2.5 text-[0.9375rem] text-cotton-50/85">
               <li>
                 <Link
                   href="/custom-order"
                   className="hover:text-cotton-50 hover:underline underline-offset-4"
                 >
-                  Custom order request
+                  Custom order
                 </Link>
               </li>
               <li>
@@ -119,11 +126,12 @@ export function SiteFooter({
             </ul>
           </div>
 
-          <div className="space-y-3">
+          {/* Policies */}
+          <div className="space-y-3 lg:col-span-3">
             <p className="text-[0.8125rem] font-bold text-cotton-50">
               Policies
             </p>
-            <ul className="space-y-2 text-[0.9375rem] text-cotton-50/85">
+            <ul className="space-y-2.5 text-[0.9375rem] text-cotton-50/85">
               <li>
                 <Link
                   href="/about"
@@ -168,18 +176,44 @@ export function SiteFooter({
           </div>
         </div>
 
-        <StitchDivider tone="dark" className="my-8" />
+        <StitchDivider tone="dark" className="my-10" />
 
-        <div className="flex flex-col gap-2 text-[0.875rem] text-cotton-50/75 sm:flex-row sm:items-center sm:justify-between">
-          <p>{SITE_CONFIG.fullBrandTitle}</p>
-          <p>
+        {/* Bottom row: Instagram icon LAST at bottom-left, brand + owner login on right */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <a
+            href={SITE_CONFIG.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Follow ${SITE_CONFIG.fullBrandTitle} on Instagram (${SITE_CONFIG.instagramHandle})`}
+            className="inline-flex min-h-[44px] w-fit items-center gap-2.5 text-[0.875rem] text-cotton-50/90 hover:text-cotton-50"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+            </svg>
+            <span className="font-bold">{SITE_CONFIG.instagramHandle}</span>
+          </a>
+
+          <div className="flex flex-wrap items-center gap-5 text-[0.875rem] text-cotton-50/75">
+            <span>{SITE_CONFIG.fullBrandTitle}</span>
             <Link
               href="/admin"
               className="hover:text-cotton-50 hover:underline underline-offset-4"
             >
               Owner login
             </Link>
-          </p>
+          </div>
         </div>
       </div>
     </footer>
