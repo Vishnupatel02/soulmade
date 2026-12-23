@@ -386,27 +386,35 @@ export async function getPublicProductBySlug(
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
-    const options = await Promise.all(
-      optionsRaw.map(async (opt) => {
-        const vals = await db
-          .select()
-          .from(productOptionValues)
-          .where(eq(productOptionValues.optionId, opt.id))
-          .orderBy(asc(productOptionValues.sortOrder));
-        return {
-          id: opt.id,
-          name: opt.name,
-          inputType: opt.inputType,
-          isRequired: opt.isRequired,
-          values: vals.map((v) => ({
-            id: v.id,
-            label: v.label,
-            priceDeltaPaise: v.priceDeltaPaise,
-            isAvailable: v.isAvailable,
-          })),
-        };
-      })
-    );
+    const optionIds = optionsRaw.map((opt) => opt.id);
+    const allOptionValues =
+      optionIds.length > 0
+        ? await db
+            .select()
+            .from(productOptionValues)
+            .where(inArray(productOptionValues.optionId, optionIds))
+            .orderBy(asc(productOptionValues.sortOrder))
+        : [];
+
+    const valuesByOption = new Map<string, typeof allOptionValues>();
+    for (const val of allOptionValues) {
+      const list = valuesByOption.get(val.optionId);
+      if (list) list.push(val);
+      else valuesByOption.set(val.optionId, [val]);
+    }
+
+    const options = optionsRaw.map((opt) => ({
+      id: opt.id,
+      name: opt.name,
+      inputType: opt.inputType,
+      isRequired: opt.isRequired,
+      values: (valuesByOption.get(opt.id) ?? []).map((v) => ({
+        id: v.id,
+        label: v.label,
+        priceDeltaPaise: v.priceDeltaPaise,
+        isAvailable: v.isAvailable,
+      })),
+    }));
 
     return {
       ...row,
