@@ -13,7 +13,6 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { LinkButton } from "@/components/ui/Button";
 import { CopyOrderButton } from "@/components/storefront/CopyOrderButton";
 import { UpiPaymentPanel } from "@/components/storefront/UpiPaymentPanel";
-import { StitchDivider } from "@/components/ui/StitchDivider";
 import {
   ORDER_STATUS_LABELS,
   type OrderStatus,
@@ -107,17 +106,20 @@ export default async function OrderConfirmationPage({
   return (
     <div className="site-container py-16 md:py-24">
       <div className="max-w-[70ch] space-y-6 border border-cotton-200 bg-cotton-100 p-6 md:p-8">
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <h1 className="type-h1 text-ink">
             {isPaid
-              ? "Order placed and payment verified"
+              ? "Order confirmed"
               : order?.paymentMethod === "cod"
-                ? "Order placed (Cash on Delivery)"
-                : "Order placed — awaiting payment"}
+                ? "Order placed (COD)"
+                : "Order placed"}
           </h1>
-          <p className="text-ink-soft">
-            Save your order number below to track payment verification and
-            fulfillment updates.
+          <p className="text-[0.9375rem] text-ink-soft">
+            {isPaid
+              ? "Payment verified."
+              : order?.paymentMethod === "cod"
+                ? "Pay on delivery."
+                : "Complete payment below. Status updates once verified."}
           </p>
         </div>
 
@@ -201,14 +203,6 @@ export default async function OrderConfirmationPage({
             Track order
           </LinkButton>
         </div>
-
-        <StitchDivider />
-
-        <p className="text-[0.875rem] text-ink-soft">
-          Payment is never marked complete automatically. The shop owner
-          verifies received UPI payments and COD collection manually from the
-          admin panel.
-        </p>
       </div>
     </div>
   );

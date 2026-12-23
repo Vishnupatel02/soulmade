@@ -66,7 +66,7 @@ export function CartClient({ initialCart }: { initialCart: CartView }) {
             className="flex flex-col gap-4 border border-cotton-200 bg-cotton-100 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-4">
-              <div className="h-24 w-20 shrink-0 overflow-hidden rounded-[2px] border border-cotton-200 bg-cotton-50">
+              <div className="h-24 w-20 shrink-0 overflow-hidden rounded-[2px] bg-cotton-50">
                 {item.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

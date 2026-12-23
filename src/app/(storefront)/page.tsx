@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import Link from "next/link";
 import {
   PRIMARY_NAV_CATEGORIES,
@@ -23,6 +25,9 @@ export default async function HomePage() {
   ]);
 
   const brandName = settings.storeName?.trim() || SITE_CONFIG.brandName;
+  const availableTestimonials = TESTIMONIAL_SCREENSHOTS.filter((shot) =>
+    fs.existsSync(path.join(process.cwd(), "public", shot.src.replace(/^\/+/, "")))
+  );
 
   return (
     <>
@@ -35,6 +40,7 @@ export default async function HomePage() {
         >
           <BrandLogo
             decorative
+            eager
             className="h-auto w-[min(92vw,520px)] object-contain opacity-[0.06] sm:w-[min(80vw,640px)] lg:w-[min(65vw,820px)]"
           />
         </div>
@@ -72,10 +78,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <StitchDivider />
+      <StitchDivider className="hidden md:block" />
 
-      {/* 2. Primary categories */}
-      <section className="site-container py-16 md:py-24">
+      {/* 2. Primary categories (desktop only; mobile uses sticky category bar) */}
+      <section className="site-container hidden py-16 md:block md:py-24">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="type-h2 text-ink">Browse by category</h2>
@@ -153,27 +159,30 @@ export default async function HomePage() {
         enabled={settings.meeshoSectionEnabled}
       />
 
-      <StitchDivider />
+      {/* 5. Customer testimonials (only rendered when real screenshot files exist) */}
+      {availableTestimonials.length > 0 && (
+        <>
+          <StitchDivider />
+          <section className="site-container py-16 md:py-24">
+            <div className="mb-8 max-w-[60ch] space-y-2">
+              <h2 className="type-h2 text-ink">What our customers say</h2>
+              <p className="font-display italic text-[1.0625rem] text-ink-soft">
+                Real notes from real makers and friends.
+              </p>
+            </div>
 
-      {/* 5. Customer testimonials (real WhatsApp feedback collage, no invented text) */}
-      <section className="site-container py-16 md:py-24">
-        <div className="mb-8 max-w-[60ch] space-y-2">
-          <h2 className="type-h2 text-ink">What our customers say</h2>
-          <p className="font-display italic text-[1.0625rem] text-ink-soft">
-            Real notes from real makers and friends.
-          </p>
-        </div>
-
-        <div className="mx-auto max-w-[920px] space-y-6">
-          {TESTIMONIAL_SCREENSHOTS.map((shot) => (
-            <TestimonialScreenshot
-              key={shot.src}
-              src={shot.src}
-              alt={shot.alt}
-            />
-          ))}
-        </div>
-      </section>
+            <div className="mx-auto max-w-[920px] space-y-6">
+              {availableTestimonials.map((shot) => (
+                <TestimonialScreenshot
+                  key={shot.src}
+                  src={shot.src}
+                  alt={shot.alt}
+                />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
 
       <StitchDivider />
 

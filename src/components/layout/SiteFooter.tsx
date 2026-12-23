@@ -23,7 +23,7 @@ export function SiteFooter({
           {/* Editorial brand column */}
           <div className="space-y-4 lg:col-span-5">
             <div className="flex items-center gap-3">
-              <BrandLogo className="h-10 w-auto max-w-[140px] shrink-0 object-contain" />
+              <BrandLogo className="h-10 w-auto max-w-[46px] shrink-0 object-contain" />
               <div className="leading-tight">
                 <p className="font-display text-[1.5rem] font-semibold tracking-[-0.02em]">
                   {displayName}

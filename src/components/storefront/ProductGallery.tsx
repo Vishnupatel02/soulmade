@@ -43,28 +43,25 @@ export function ProductGallery({
 
   if (!current) {
     return (
-      <div className="stitch-frame bg-cotton-100">
-        <div className="flex aspect-[4/5] w-full flex-col items-center justify-center rounded-[2px] border border-cotton-200 bg-cotton-100 p-6 text-center sm:p-8">
-          <p className="font-display text-[1.2rem] text-ink">
-            Photograph pending
-          </p>
-          <p className="mt-2 max-w-[30ch] text-[0.875rem] text-ink-soft">
-            Daylight photographs for {productName} will appear here once uploaded
-            in the admin panel.
-          </p>
-        </div>
+      <div className="flex aspect-[4/5] w-full flex-col items-center justify-center rounded-[2px] bg-cotton-100 p-6 text-center sm:p-8">
+        <p className="font-display text-[1.2rem] text-ink">
+          Photograph pending
+        </p>
+        <p className="mt-2 max-w-[30ch] text-[0.875rem] text-ink-soft">
+          Daylight photographs for {productName} will appear here once uploaded
+          in the admin panel.
+        </p>
       </div>
     );
   }
 
   return (
     <div className="space-y-3 sm:space-y-4">
-      <div className="stitch-frame bg-cotton-100">
-        <div
-          className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] bg-cotton-100"
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
+      <div
+        className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] bg-cotton-100"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={current.url}
@@ -92,13 +89,12 @@ export function ProductGallery({
               </button>
               <span
                 aria-live="polite"
-                className="tabular-nums absolute bottom-2 right-2 rounded-[2px] border border-cotton-200 bg-cotton-50/90 px-2 py-0.5 text-[0.75rem] font-bold text-ink"
+                className="tabular-nums absolute bottom-2 right-2 rounded-[2px] bg-cotton-50/90 px-2 py-0.5 text-[0.75rem] font-bold text-ink"
               >
                 {selectedIndex + 1} / {images.length}
               </span>
             </>
           )}
-        </div>
       </div>
 
       {images.length > 1 && (
@@ -114,10 +110,10 @@ export function ProductGallery({
               onClick={() => setSelectedIndex(idx)}
               aria-label={`View image ${idx + 1}: ${img.altText}`}
               aria-pressed={idx === selectedIndex}
-              className={`aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-[2px] border bg-cotton-100 sm:w-full ${
+              className={`aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-[2px] bg-cotton-100 sm:w-full ${
                 idx === selectedIndex
-                  ? "border-indigo-vat outline-2 outline-marigold outline-offset-1"
-                  : "border-cotton-200"
+                  ? "outline-2 outline-marigold outline-offset-1"
+                  : ""
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
