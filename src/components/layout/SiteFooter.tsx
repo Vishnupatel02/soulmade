@@ -178,15 +178,36 @@ export function SiteFooter({
 
         <StitchDivider tone="dark" className="my-10" />
 
-        {/* Bottom row: brand + owner login */}
-        <div className="flex flex-col gap-3 text-[0.875rem] text-cotton-50/75 sm:flex-row sm:items-center sm:justify-between">
-          <span>{SITE_CONFIG.fullBrandTitle}</span>
-          <Link
-            href="/admin"
-            className="w-fit hover:text-cotton-50 hover:underline underline-offset-4"
+        {/* Bottom row: Instagram icon LAST at bottom-left, brand on right (no public Owner login link) */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <a
+            href={SITE_CONFIG.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Follow ${SITE_CONFIG.fullBrandTitle} on Instagram (${SITE_CONFIG.instagramHandle})`}
+            className="inline-flex min-h-[44px] w-fit items-center gap-2.5 text-[0.875rem] text-cotton-50/90 hover:text-cotton-50"
           >
-            Owner login
-          </Link>
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+            </svg>
+            <span className="font-bold">{SITE_CONFIG.instagramHandle}</span>
+          </a>
+
+          <span className="text-[0.875rem] text-cotton-50/75">
+            {SITE_CONFIG.fullBrandTitle}
+          </span>
         </div>
       </div>
     </footer>

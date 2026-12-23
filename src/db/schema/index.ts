@@ -372,6 +372,65 @@ export const payments = pgTable("payments", {
     .defaultNow(),
 });
 
+export interface PaymentAttemptLineSnapshot {
+  productId: string;
+  productName: string;
+  productSlug: string;
+  unitPricePaise: number;
+  quantity: number;
+  lineTotalPaise: number;
+  availability: "in_stock" | "made_to_order" | "sold_out";
+  selectedOptions: SelectedOptionSnapshot[];
+}
+
+/**
+ * Temporary checkout record for UPI payments.
+ * No confirmed `orders` row is created and no stock is committed until the owner
+ * verifies the received payment in /admin/orders.
+ */
+export const paymentAttempts = pgTable(
+  "payment_attempts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    attemptReference: text("attempt_reference").notNull().unique(),
+    status: text("status")
+      .notNull()
+      .default("pending_verification")
+      .$type<"pending_verification" | "confirmed" | "rejected" | "expired">(),
+    contactName: text("contact_name").notNull(),
+    contactPhone: text("contact_phone").notNull(),
+    contactEmail: text("contact_email"),
+    shippingAddress: jsonb("shipping_address")
+      .$type<AddressSnapshot>()
+      .notNull(),
+    orderNote: text("order_note"),
+    deliveryMethod: text("delivery_method").notNull().default("courier"),
+    upiApp: text("upi_app").notNull().default("any"),
+    upiReference: text("upi_reference"),
+    items: jsonb("items").$type<PaymentAttemptLineSnapshot[]>().notNull(),
+    subtotalPaise: integer("subtotal_paise").notNull(),
+    shippingPaise: integer("shipping_paise").notNull(),
+    totalPaise: integer("total_paise").notNull(),
+    orderId: uuid("order_id").references(() => orders.id, {
+      onDelete: "set null",
+    }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("payment_attempts_status_idx").on(table.status),
+    check(
+      "payment_attempts_status_valid",
+      sql`${table.status} in ('pending_verification', 'confirmed', 'rejected', 'expired')`
+    ),
+  ]
+);
+
 /* -------------------------------------------------------------------------- */
 /*  Custom Requests                                                           */
 /* -------------------------------------------------------------------------- */

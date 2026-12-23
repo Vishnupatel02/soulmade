@@ -57,7 +57,7 @@ export function hashIp(ip: string): string {
   return crypto.createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
 }
 
-export function generateReference(prefix: "HM" | "CR" | "EN"): string {
+export function generateReference(prefix: "HM" | "CR" | "EN" | "PAY"): string {
   const year = new Date().getFullYear();
   const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
   return `${prefix}-${year}-${suffix}`;

@@ -3,13 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   categories,
+  customers,
   customRequests,
+  orderItems,
   orders,
   orderStatusHistory,
+  paymentAttempts,
   productEnquiries,
   productImages,
   productOptions,
@@ -37,7 +40,14 @@ import {
   canTransitionOrderStatus,
   type OrderStatus,
 } from "@/modules/orders/state";
-import { enqueueNotification } from "@/lib/notifications";
+import {
+  enqueueNotification,
+  formatOwnerOrderEmail,
+  sendWhatsAppOrderAlertIfConfigured,
+} from "@/lib/notifications";
+import { generateReference } from "@/lib/security";
+import { getEnv } from "@/lib/env";
+import { getPublicSiteSettings } from "@/modules/catalog/queries";
 import { deleteFromSupabaseStorage } from "@/lib/storage/supabase";
 
 /* -------------------------------------------------------------------------- */
@@ -554,6 +564,218 @@ export async function updateOrderStatusAction(params: {
   revalidatePath(`/admin/orders/${order.id}`);
   revalidatePath("/admin");
   return { ok: true };
+}
+
+/**
+ * Verifies a pending UPI payment attempt, commits inventory conditionally,
+ * creates the REAL confirmed `orders` row (`paid`), and ONLY THEN sends
+ * the owner notification email (deduplicated by orderNumber).
+ */
+export async function verifyUpiAttemptAction(
+  attemptId: string
+): Promise<{ ok: true; orderNumber: string } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  const db = getDb();
+
+  const [attempt] = await db
+    .select()
+    .from(paymentAttempts)
+    .where(eq(paymentAttempts.id, attemptId))
+    .limit(1);
+
+  if (!attempt) {
+    return { ok: false, error: "Payment attempt not found." };
+  }
+  if (attempt.status === "confirmed") {
+    return { ok: false, error: "This payment attempt was already confirmed." };
+  }
+  if (attempt.status !== "pending_verification") {
+    return { ok: false, error: `Cannot confirm attempt with status "${attempt.status}".` };
+  }
+
+  // Conditional stock decrement ONLY when payment is verified
+  for (const line of attempt.items) {
+    if (line.availability === "in_stock") {
+      const updated = await db
+        .update(products)
+        .set({
+          stockQuantity: sql`${products.stockQuantity} - ${line.quantity}`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(products.id, line.productId),
+            gte(products.stockQuantity, line.quantity)
+          )
+        )
+        .returning({ id: products.id, stockQuantity: products.stockQuantity });
+
+      if (updated.length === 0) {
+        return {
+          ok: false,
+          error: `Insufficient stock for "${line.productName}". Restock or refund manually.`,
+        };
+      }
+      if (updated[0].stockQuantity === 0) {
+        await db
+          .update(products)
+          .set({ availability: "sold_out", updatedAt: new Date() })
+          .where(eq(products.id, line.productId));
+      }
+    }
+  }
+
+  // Upsert customer by normalised phone
+  const [existingCustomer] = await db
+    .select()
+    .from(customers)
+    .where(eq(customers.phone, attempt.contactPhone))
+    .limit(1);
+
+  let customerId: string;
+  if (existingCustomer) {
+    customerId = existingCustomer.id;
+  } else {
+    const [created] = await db
+      .insert(customers)
+      .values({
+        name: attempt.contactName,
+        phone: attempt.contactPhone,
+        email: attempt.contactEmail,
+        defaultAddress: attempt.shippingAddress,
+      })
+      .returning({ id: customers.id });
+    customerId = created.id;
+  }
+
+  const orderNumber = generateReference("HM");
+  const [createdOrder] = await db
+    .insert(orders)
+    .values({
+      orderNumber,
+      customerId,
+      contactName: attempt.contactName,
+      contactPhone: attempt.contactPhone,
+      contactEmail: attempt.contactEmail,
+      shippingAddress: attempt.shippingAddress,
+      orderNote: attempt.orderNote,
+      status: "paid",
+      paymentMethod: "upi_manual",
+      paymentStatus: "paid",
+      subtotalPaise: attempt.subtotalPaise,
+      shippingPaise: attempt.shippingPaise,
+      discountPaise: 0,
+      totalPaise: attempt.totalPaise,
+      currency: "INR",
+      deliveryMethod: attempt.deliveryMethod,
+      upiApp: attempt.upiApp,
+      upiReference: attempt.upiReference,
+    })
+    .returning();
+
+  for (const line of attempt.items) {
+    await db.insert(orderItems).values({
+      orderId: createdOrder.id,
+      productId: line.productId,
+      productName: line.productName,
+      productSlug: line.productSlug,
+      unitPricePaise: line.unitPricePaise,
+      quantity: line.quantity,
+      lineTotalPaise: line.lineTotalPaise,
+      customisation: line.selectedOptions,
+    });
+  }
+
+  await db.insert(orderStatusHistory).values({
+    orderId: createdOrder.id,
+    fromStatus: null,
+    toStatus: "paid",
+    note: `UPI payment verified by ${admin.email} (Ref: ${attempt.attemptReference}${attempt.upiReference ? `, UTR: ${attempt.upiReference}` : ""}).`,
+    changedBy: admin.email,
+  });
+
+  await db
+    .update(paymentAttempts)
+    .set({
+      status: "confirmed",
+      orderId: createdOrder.id,
+      updatedAt: new Date(),
+    })
+    .where(eq(paymentAttempts.id, attempt.id));
+
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "payment_attempt.verified",
+    entityType: "order",
+    entityId: createdOrder.id,
+    metadata: { attemptReference: attempt.attemptReference, orderNumber },
+  });
+
+  const settings = await getPublicSiteSettings();
+  const env = getEnv();
+  const notificationData = {
+    orderNumber,
+    customerName: attempt.contactName,
+    customerPhone: attempt.contactPhone,
+    customerEmail: attempt.contactEmail,
+    shippingAddress: attempt.shippingAddress,
+    items: attempt.items.map((l) => ({
+      productName: l.productName,
+      quantity: l.quantity,
+      unitPricePaise: l.unitPricePaise,
+      lineTotalPaise: l.lineTotalPaise,
+    })),
+    totalPaise: attempt.totalPaise,
+    paymentMethod: "upi_manual" as const,
+    paymentStatus: "paid",
+    orderNote: attempt.orderNote,
+  };
+  const ownerEmail = formatOwnerOrderEmail(notificationData);
+
+  await Promise.all([
+    enqueueNotification({
+      type: "order_received_owner",
+      toEmail: settings.contactEmail ?? env.ORDER_NOTIFICATION_EMAIL,
+      subject: ownerEmail.subject,
+      text: ownerEmail.text,
+      payload: { orderNumber, totalPaise: attempt.totalPaise },
+      dedupeOrderNumber: orderNumber,
+    }),
+    sendWhatsAppOrderAlertIfConfigured({
+      toPhone: settings.whatsappNumber,
+      data: notificationData,
+    }),
+    attempt.contactEmail
+      ? enqueueNotification({
+          type: "order_received_customer",
+          toEmail: attempt.contactEmail,
+          subject: `Order confirmed: ${orderNumber}`,
+          text: `Your UPI payment has been verified and order ${orderNumber} is confirmed. Total: INR ${(attempt.totalPaise / 100).toFixed(2)}.`,
+          payload: { orderNumber, totalPaise: attempt.totalPaise },
+          dedupeOrderNumber: orderNumber,
+        })
+      : Promise.resolve(),
+  ]);
+
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  return { ok: true, orderNumber };
+}
+
+export async function rejectUpiAttemptAction(attemptId: string): Promise<void> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  await db
+    .update(paymentAttempts)
+    .set({ status: "rejected", updatedAt: new Date() })
+    .where(eq(paymentAttempts.id, attemptId));
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "payment_attempt.rejected",
+    entityType: "payment_attempt",
+    entityId: attemptId,
+  });
+  revalidatePath("/admin/orders");
 }
 
 /* -------------------------------------------------------------------------- */

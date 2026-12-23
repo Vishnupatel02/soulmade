@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   cartItems,
@@ -80,10 +80,15 @@ export async function getCart(): Promise<CartView> {
       )
       .orderBy(asc(products.name));
 
-    const allImages = await db
-      .select()
-      .from(productImages)
-      .orderBy(asc(productImages.sortOrder));
+    const productIds = rows.map((r) => r.productId);
+    const allImages =
+      productIds.length > 0
+        ? await db
+            .select()
+            .from(productImages)
+            .where(inArray(productImages.productId, productIds))
+            .orderBy(asc(productImages.sortOrder))
+        : [];
     const imageMap = new Map<string, string | null>();
     for (const img of allImages) {
       if (!imageMap.has(img.productId)) {

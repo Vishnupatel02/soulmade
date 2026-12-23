@@ -73,7 +73,7 @@ export function CheckoutForm({
       return;
     }
 
-    router.push(`/order/${encodeURIComponent(res.orderNumber)}/confirmation`);
+    router.push(res.redirectPath);
   }
 
   return (

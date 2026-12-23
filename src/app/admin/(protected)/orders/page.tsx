@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { orders } from "@/db/schema";
+import { orders, paymentAttempts } from "@/db/schema";
+import { AdminPaymentAttemptsClient } from "@/components/admin/AdminPaymentAttemptsClient";
 import { Price } from "@/components/ui/Price";
 import { StatusPill } from "@/components/ui/StatusPill";
 import {
@@ -12,15 +13,33 @@ import {
 
 export default async function AdminOrdersPage() {
   const db = getDb();
-  const rows = await db
-    .select()
-    .from(orders)
-    .orderBy(desc(orders.placedAt))
-    .limit(100);
+  const [rows, pendingAttempts] = await Promise.all([
+    db.select().from(orders).orderBy(desc(orders.placedAt)).limit(100),
+    db
+      .select()
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.status, "pending_verification"))
+      .orderBy(desc(paymentAttempts.createdAt))
+      .limit(50),
+  ]);
 
   return (
     <div className="space-y-6">
       <h1 className="type-h1 text-ink">Orders</h1>
+
+      <AdminPaymentAttemptsClient
+        attempts={pendingAttempts.map((a) => ({
+          id: a.id,
+          attemptReference: a.attemptReference,
+          contactName: a.contactName,
+          contactPhone: a.contactPhone,
+          totalPaise: a.totalPaise,
+          upiApp: a.upiApp,
+          upiReference: a.upiReference,
+          itemCount: a.items.reduce((sum, i) => sum + i.quantity, 0),
+          createdAt: a.createdAt.toISOString(),
+        }))}
+      />
 
       {/* Mobile stacked cards */}
       <div className="space-y-3 md:hidden">

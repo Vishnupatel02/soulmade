@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, ilike, isNull, or } from "drizzle-orm";
+import { cache } from "react";
+import { and, asc, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   categories,
@@ -104,7 +105,11 @@ export interface PublicProductDetail extends PublicProductCard {
   }>;
 }
 
-export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
+/**
+ * Request-scoped deduplicated site settings lookup (eliminates duplicate Neon RTT
+ * between StorefrontLayout and page components within the same render).
+ */
+export const getPublicSiteSettings = cache(async (): Promise<PublicSiteSettings> => {
   if (!process.env.DATABASE_URL) return DEFAULT_SETTINGS;
   try {
     const db = getDb();
@@ -135,12 +140,12 @@ export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
   } catch {
     return DEFAULT_SETTINGS;
   }
-}
+});
 
-export async function getPublicCategories(): Promise<{
+export const getPublicCategories = cache(async (): Promise<{
   categories: PublicCategory[];
   dbAvailable: boolean;
-}> {
+}> => {
   if (!process.env.DATABASE_URL) {
     return {
       dbAvailable: false,
@@ -196,7 +201,7 @@ export async function getPublicCategories(): Promise<{
       })),
     };
   }
-}
+});
 
 export type CatalogSort = "newest" | "price_asc" | "price_desc";
 
@@ -276,9 +281,11 @@ export async function getPublicProducts(params?: {
     const rows = await baseQuery;
     if (rows.length === 0) return { products: [], dbAvailable: true };
 
+    const productIds = rows.map((r) => r.id);
     const allImages = await db
       .select()
       .from(productImages)
+      .where(inArray(productImages.productId, productIds))
       .orderBy(asc(productImages.sortOrder));
 
     const firstImageByProduct = new Map<
@@ -351,11 +358,18 @@ export async function getPublicProductBySlug(
 
     if (!row) return null;
 
-    const imagesRaw = await db
-      .select()
-      .from(productImages)
-      .where(eq(productImages.productId, row.id))
-      .orderBy(asc(productImages.sortOrder));
+    const [imagesRaw, optionsRaw] = await Promise.all([
+      db
+        .select()
+        .from(productImages)
+        .where(eq(productImages.productId, row.id))
+        .orderBy(asc(productImages.sortOrder)),
+      db
+        .select()
+        .from(productOptions)
+        .where(eq(productOptions.productId, row.id))
+        .orderBy(asc(productOptions.sortOrder)),
+    ]);
 
     const images = imagesRaw
       .map((img) => {
@@ -371,32 +385,27 @@ export async function getPublicProductBySlug(
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
-    const optionsRaw = await db
-      .select()
-      .from(productOptions)
-      .where(eq(productOptions.productId, row.id))
-      .orderBy(asc(productOptions.sortOrder));
-
-    const options = [];
-    for (const opt of optionsRaw) {
-      const vals = await db
-        .select()
-        .from(productOptionValues)
-        .where(eq(productOptionValues.optionId, opt.id))
-        .orderBy(asc(productOptionValues.sortOrder));
-      options.push({
-        id: opt.id,
-        name: opt.name,
-        inputType: opt.inputType,
-        isRequired: opt.isRequired,
-        values: vals.map((v) => ({
-          id: v.id,
-          label: v.label,
-          priceDeltaPaise: v.priceDeltaPaise,
-          isAvailable: v.isAvailable,
-        })),
-      });
-    }
+    const options = await Promise.all(
+      optionsRaw.map(async (opt) => {
+        const vals = await db
+          .select()
+          .from(productOptionValues)
+          .where(eq(productOptionValues.optionId, opt.id))
+          .orderBy(asc(productOptionValues.sortOrder));
+        return {
+          id: opt.id,
+          name: opt.name,
+          inputType: opt.inputType,
+          isRequired: opt.isRequired,
+          values: vals.map((v) => ({
+            id: v.id,
+            label: v.label,
+            priceDeltaPaise: v.priceDeltaPaise,
+            isAvailable: v.isAvailable,
+          })),
+        };
+      })
+    );
 
     return {
       ...row,

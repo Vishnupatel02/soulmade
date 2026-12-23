@@ -8,6 +8,7 @@ import {
   orderItems,
   orders,
   orderStatusHistory,
+  paymentAttempts,
   products,
 } from "@/db/schema";
 import {
@@ -31,6 +32,7 @@ import { getEnv } from "@/lib/env";
 export interface CheckoutResult {
   ok: true;
   orderNumber: string;
+  redirectPath: string;
   totalPaise: number;
   paymentMethod: "upi_manual" | "cod";
 }
@@ -149,14 +151,6 @@ export async function placeOrderAction(
     const initialStatus =
       input.paymentMethod === "cod" ? "cod_pending" : "pending_payment";
 
-    // Upsert returning customer by normalised phone
-    const existingCustomers = await db
-      .select()
-      .from(customers)
-      .where(eq(customers.phone, input.contactPhone))
-      .limit(1);
-
-    let customerId: string;
     const shippingAddress = {
       line1: input.line1,
       line2: input.line2,
@@ -165,6 +159,47 @@ export async function placeOrderAction(
       pincode: input.pincode,
       country: input.country,
     };
+
+    // UPI flow: NEVER create a confirmed order or deduct stock before owner verifies payment!
+    if (input.paymentMethod === "upi_manual") {
+      const attemptReference = generateReference("PAY");
+      const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // 2 hours
+      await db.insert(paymentAttempts).values({
+        attemptReference,
+        status: "pending_verification",
+        contactName: input.contactName,
+        contactPhone: input.contactPhone,
+        contactEmail: input.contactEmail,
+        shippingAddress,
+        orderNote: input.orderNote,
+        deliveryMethod: input.deliveryMethod,
+        upiApp: input.upiApp ?? "gpay",
+        items: verifiedLines,
+        subtotalPaise,
+        shippingPaise,
+        totalPaise,
+        expiresAt,
+      });
+
+      await clearCartAfterOrder();
+
+      return {
+        ok: true,
+        orderNumber: attemptReference,
+        redirectPath: `/payment/${encodeURIComponent(attemptReference)}`,
+        totalPaise,
+        paymentMethod: "upi_manual",
+      };
+    }
+
+    // COD flow: create confirmed order immediately as unpaid/pending
+    const existingCustomers = await db
+      .select()
+      .from(customers)
+      .where(eq(customers.phone, input.contactPhone))
+      .limit(1);
+
+    let customerId: string;
 
     if (existingCustomers[0]) {
       customerId = existingCustomers[0].id;
@@ -241,7 +276,7 @@ export async function placeOrderAction(
         totalPaise,
         currency: "INR",
         deliveryMethod: input.deliveryMethod,
-        upiApp: input.paymentMethod === "upi_manual" ? (input.upiApp ?? "any") : null,
+        upiApp: null,
       })
       .returning();
 
@@ -262,10 +297,7 @@ export async function placeOrderAction(
       orderId: createdOrder.id,
       fromStatus: null,
       toStatus: initialStatus,
-      note:
-        input.paymentMethod === "upi_manual"
-          ? `Order placed awaiting UPI payment confirmation (${input.upiApp ?? "any"} app selected).`
-          : "Cash on delivery order placed (payment unpaid/pending).",
+      note: "Cash on delivery order placed (payment unpaid/pending).",
       changedBy: "system",
     });
 
@@ -309,10 +341,7 @@ export async function placeOrderAction(
             type: "order_received_customer",
             toEmail: input.contactEmail,
             subject: `Order placed: ${orderNumber}`,
-            text:
-              input.paymentMethod === "cod"
-                ? `Your order ${orderNumber} has been placed (Cash on Delivery, unpaid until collected). Total: INR ${(totalPaise / 100).toFixed(2)}.`
-                : `Your order ${orderNumber} has been placed and is awaiting UPI payment verification. Total: INR ${(totalPaise / 100).toFixed(2)}.`,
+            text: `Your order ${orderNumber} has been placed (Cash on Delivery, unpaid until collected). Total: INR ${(totalPaise / 100).toFixed(2)}.`,
             payload: { orderNumber, totalPaise },
             dedupeOrderNumber: orderNumber,
           })
@@ -322,6 +351,7 @@ export async function placeOrderAction(
     return {
       ok: true,
       orderNumber,
+      redirectPath: `/order/${encodeURIComponent(orderNumber)}/confirmation`,
       totalPaise,
       paymentMethod: input.paymentMethod,
     };
@@ -462,10 +492,33 @@ export async function submitUpiReferenceAction(params: {
   }
 
   const db = getDb();
+  const normalizedRef = params.orderNumber.toUpperCase();
+
+  // Handle pending UPI payment attempts (PAY-...) without marking paid
+  if (normalizedRef.startsWith("PAY-")) {
+    const [attempt] = await db
+      .select()
+      .from(paymentAttempts)
+      .where(eq(paymentAttempts.attemptReference, normalizedRef))
+      .limit(1);
+
+    if (!attempt || attempt.status !== "pending_verification") {
+      return { ok: false, error: "Pending UPI payment attempt not found." };
+    }
+
+    await db
+      .update(paymentAttempts)
+      .set({ upiReference: ref, updatedAt: new Date() })
+      .where(eq(paymentAttempts.id, attempt.id));
+
+    return { ok: true };
+  }
+
+  // Legacy HM-... UPI orders
   const [order] = await db
     .select()
     .from(orders)
-    .where(eq(orders.orderNumber, params.orderNumber.toUpperCase()))
+    .where(eq(orders.orderNumber, normalizedRef))
     .limit(1);
 
   if (!order || order.paymentMethod !== "upi_manual") {
