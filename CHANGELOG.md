@@ -2,6 +2,41 @@
 
 Format: date, phase, what changed, files touched, tests performed, outstanding issues. Newest entry at the top.
 
+## 2026-12-23, Phase 3: Project foundation, design system, and database schema
+
+### Toolchain verified
+- Node.js `v24.14.0`, npm `11.9.0`, Git `2.51.1.windows.1`, Python `3.12.10`.
+- `pnpm`, `docker`, and `psql` are not installed.
+
+### Decisions and pinned versions
+- Initialised Git repository on `main`; baseline docs commit `152936f`.
+- Next.js `16.5.3` (App Router, Turbopack, `cacheComponents`), React `19.3.1`, TypeScript `^5` (strict), Tailwind CSS `4.3.3`, ESLint `^10`, `@types/node` `^24.19.5` (bumped from `^20` to match Node 24 and satisfy `vitest@5.1.2`).
+- Core packages: `zod` `^4.6.7`, `drizzle-orm` `^0.45.4`, `@neondatabase/serverless` `^1.2.2`.
+- Dev tools: `drizzle-kit` `^0.31.11`, `tsx` `^4.23.16`, `vitest` `^5.1.2`.
+- Followed `DESIGN_SYSTEM.md` strictly: cotton, ink, indigo-vat, marigold, pistachio, madder palette; Fraunces + Atkinson Hyperlegible via `next/font/google`; stitch-line divider; zero shadows, zero stock imagery, zero fabricated business claims or em dashes.
+
+### Files created or updated
+- Root: `.gitignore`, `README.md`, `.env.example`, `AGENTS.md`, `eslint.config.mjs`, `next.config.ts` (security headers baseline + Cloudinary remote pattern), `package.json`, `package-lock.json`, `tsconfig.json`, `drizzle.config.ts`, `PHOTO_SHOOTING_GUIDE.md`.
+- Core libs: `src/lib/env.ts`, `src/lib/money.ts`, `src/lib/slug.ts`, `src/lib/site.ts`.
+- Database: `src/db/client.ts`, `src/db/schema/index.ts` (18 tables), `src/db/seed.ts` (6 confirmed categories only), `src/db/migrations/0000_aromatic_thunderball.sql`.
+- Styles and layout: `src/app/globals.css`, `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/api/health/route.ts`.
+- Components: `src/components/ui/Button.tsx`, `StitchDivider.tsx`, `Price.tsx`, `StockBadge.tsx`, `FormFields.tsx`, `QuantityStepper.tsx`, `StatusPill.tsx`; `src/components/layout/SiteHeader.tsx`, `SiteFooter.tsx`, `PolicyPage.tsx`.
+- Storefront routes: `/`, `/shop`, `/category/[slug]`, `/cart`, `/custom-order`, `/track`, `/contact`, `/about`, `/shipping`, `/returns`, `/terms`, `/privacy`.
+- Tests: `tests/unit/money-slug.test.ts`.
+- Docs: `TASK_TRACKER.md`, `CHANGELOG.md`.
+
+### Tests performed
+- `npm run db:generate`: passed (18 tables, SQL migration generated).
+- `npm run typecheck`: passed with 0 errors (fixed `Omit<..., "id">` in `FormFields.tsx`).
+- `npm run test`: passed (5/5 tests in `tests/unit/money-slug.test.ts`).
+- `npm run lint`: passed with 0 errors.
+- `npm run build`: passed cleanly (22 static/dynamic routes prerendered; removed `dynamic = "force-dynamic"` from `/api/health` for Next.js 16 `cacheComponents` compatibility).
+
+### Outstanding issues
+- `DATABASE_URL` not yet set; live migration and seed await Neon/PostgreSQL provisioning.
+- Business owner answers pending in `PROJECT_REQUIREMENTS.md` section 5.
+- `nextlevelbuilder/ui-ux-pro-max-skill` not installed locally.
+
 ## 2026-12-23, Phase 1 and Phase 2: Discovery and planning
 
 ### Decisions made

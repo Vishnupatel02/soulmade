@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+:root {
+  /* Material palette from DESIGN_SYSTEM.md: "The yarn label" */
+  --cotton-50: #f3efe4;
+  --cotton-100: #e9e2d0;
+  --cotton-200: #d6ccb4;
+  --ink: #1e2a26;
+  --ink-soft: #4a5752;
+  --indigo-vat: #2c4058;
+  --indigo-vat-hover: #22334a;
+  --marigold: #c77a12;
+  --marigold-hover: #b06a0d;
+  --pistachio: #6e7f55;
+  --madder: #9a4436;
+
+  /* Fluid type scale (16px base, 360px to 1280px) */
+  --text-display: clamp(2.4rem, 1.8rem + 2.4vw, 4.25rem);
+  --text-h1: clamp(2rem, 1.65rem + 1.4vw, 3rem);
+  --text-h2: clamp(1.5rem, 1.32rem + 0.75vw, 2rem);
+  --text-h3: clamp(1.25rem, 1.18rem + 0.25vw, 1.4rem);
+  --text-body-lg: 1.125rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-label: 0.8125rem;
+
+  /* Radius caps per DESIGN_SYSTEM.md */
+  --radius-tag: 2px;
+  --radius-control: 4px;
+}
+
+@theme inline {
+  --color-cotton-50: var(--cotton-50);
+  --color-cotton-100: var(--cotton-100);
+  --color-cotton-200: var(--cotton-200);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-indigo-vat: var(--indigo-vat);
+  --color-indigo-vat-hover: var(--indigo-vat-hover);
+  --color-marigold: var(--marigold);
+  --color-marigold-hover: var(--marigold-hover);
+  --color-pistachio: var(--pistachio);
+  --color-madder: var(--madder);
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-atkinson), system-ui, -apple-system, sans-serif;
+}
+
+html {
+  background-color: var(--cotton-50);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--cotton-50);
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Always-visible keyboard focus ring in marigold */
+:focus-visible {
+  outline: 2px solid var(--marigold);
+  outline-offset: 2px;
+}
+
+/* Typography helpers */
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.type-display {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: 1.05;
+  font-weight: 500;
+  max-width: 24ch;
+}
+
+.type-h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-h1);
+  line-height: 1.1;
+  font-weight: 500;
+}
+
+.type-h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  line-height: 1.15;
+  font-weight: 500;
+  max-width: 40ch;
+}
+
+.type-h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+/* Signature brand element: the stitch line (crochet chain stitch divider) */
+.stitch-divider {
+  border: 0;
+  border-top: 2px dashed var(--cotton-200);
+  margin: 0;
+}
+
+.stitch-divider-dark {
+  border: 0;
+  border-top: 2px dashed rgba(243, 239, 228, 0.28);
+  margin: 0;
+}
+
+.stitch-frame {
+  border: 1px dashed var(--cotton-200);
+  padding: 6px;
+  border-radius: var(--radius-control);
+}
+
+/* Page container matching DESIGN_SYSTEM.md gutters */
+.site-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+@media (min-width: 640px) {
+  .site-container {
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-container {
+    padding-inline: 48px;
+  }
+}
+
+/* Skip link for keyboard accessibility */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background-color: var(--indigo-vat);
+  color: var(--cotton-50);
+  padding: 12px 16px;
+  font-weight: 700;
+  border-radius: var(--radius-control);
+}
+
+.skip-link:focus {
+  left: 12px;
+  top: 12px;
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

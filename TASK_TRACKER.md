@@ -1,7 +1,7 @@
 # TASK_TRACKER
 
 Last updated: 2026-12-23
-Current phase: Phase 2 documented and awaiting owner answers. Phase 3 not started.
+Current phase: Phase 3 complete (pending live PostgreSQL connection to apply migration and seed). Ready for Phase 4 once database URL and owner inputs are available.
 
 Status values: TODO, IN PROGRESS, BLOCKED (waiting on owner answer), DONE (verified only).
 
@@ -10,7 +10,7 @@ Status values: TODO, IN PROGRESS, BLOCKED (waiting on owner answer), DONE (verif
 | ID | Task | Status | Notes |
 |----|------|--------|-------|
 | P1-01 | Inspect workspace folder for existing files and config | DONE | `D:\handmade website` is empty, no git repo |
-| P1-02 | Check installed dev environment (Node, npm, git) | TODO | Sandbox shell was starting during Phase 1. Run at start of Phase 3 |
+| P1-02 | Check installed dev environment (Node, npm, git) | DONE | Node v24.14.0, npm 11.9.0, git 2.51.1.windows.1, Python 3.12.10 |
 | P1-03 | Capture business requirements from the brief | DONE | PROJECT_REQUIREMENTS.md |
 | P1-04 | Identify customer-facing and admin functionality and priorities | DONE | PROJECT_REQUIREMENTS.md sections 2 to 4 |
 | P1-05 | Collect open questions for the business owner | DONE | PROJECT_REQUIREMENTS.md section 5 |
@@ -32,16 +32,16 @@ Status values: TODO, IN PROGRESS, BLOCKED (waiting on owner answer), DONE (verif
 
 | ID | Task | Status | Notes |
 |----|------|--------|-------|
-| P3-01 | Verify Node, npm, git versions and record in CHANGELOG | TODO | |
-| P3-02 | Initialise git repository, add .gitignore and README | TODO | |
-| P3-03 | Scaffold Next.js with TypeScript strict, Tailwind, ESLint | TODO | |
-| P3-04 | Configure design tokens and self hosted fonts (Fraunces, Atkinson Hyperlegible) | TODO | |
-| P3-05 | Build component primitives listed in DESIGN_SYSTEM.md section 10 | TODO | |
-| P3-06 | Configure environment validation and .env.example | TODO | |
-| P3-07 | Configure Drizzle, create schema and first migration, local database | TODO | |
-| P3-08 | Seed script with categories only and one clearly marked sample product for layout testing, never shown as real | TODO | Sample data kept out of production |
-| P3-09 | Layout shell: header, footer, mobile menu, legal page placeholders | TODO | |
-| P3-10 | Photo shooting guide document for the maker | TODO | |
+| P3-01 | Verify Node, npm, git versions and record in CHANGELOG | DONE | Recorded in CHANGELOG.md 2026-12-23 Phase 3 entry |
+| P3-02 | Initialise git repository, add .gitignore and README | DONE | Initialised on main, baseline docs commit 152936f |
+| P3-03 | Scaffold Next.js with TypeScript strict, Tailwind, ESLint | DONE | Next.js 16.5.3, React 19.3.1, Tailwind 4.3.3, ESLint 10, @types/node ^24 |
+| P3-04 | Configure design tokens and self hosted fonts (Fraunces, Atkinson Hyperlegible) | DONE | src/app/globals.css and src/app/layout.tsx |
+| P3-05 | Build component primitives listed in DESIGN_SYSTEM.md section 10 | DONE | Button, LinkButton, StitchDivider, Price, StockBadge, TextField, TextArea, SelectField, QuantityStepper, StatusPill (product card/gallery/toast/dialog arrive with Phase 4 data) |
+| P3-06 | Configure environment validation and .env.example | DONE | src/lib/env.ts and .env.example |
+| P3-07 | Configure Drizzle, create schema and first migration, local database | IN PROGRESS | Schema (18 tables) and migration 0000_aromatic_thunderball.sql generated; applying to live Neon/PostgreSQL pending DATABASE_URL |
+| P3-08 | Seed script with categories only and one clearly marked sample product for layout testing, never shown as real | DONE | src/db/seed.ts seeds only the 6 confirmed categories (idempotent, no fabricated products per D-005) |
+| P3-09 | Layout shell: header, footer, mobile menu, legal page placeholders | DONE | SiteHeader, SiteFooter, PolicyPage, homepage, /shop, /category/[slug], /cart, /custom-order, /track, /contact, /about, /shipping, /returns, /terms, /privacy, not-found |
+| P3-10 | Photo shooting guide document for the maker | DONE | PHOTO_SHOOTING_GUIDE.md |
 
 ## Phase 4: Customer-facing website
 
@@ -95,12 +95,12 @@ Status values: TODO, IN PROGRESS, BLOCKED (waiting on owner answer), DONE (verif
 
 ## Outstanding issues
 
-- Shell environment unavailable at end of Phase 1, tool versions unverified.
-- Requested skill `nextlevelbuilder/ui-ux-pro-max-skill` not installed. WebFetch and raw.githubusercontent.com are blocked by the app network allowlist and the sandbox shell was still starting. Install manually (see CHANGELOG 2026-12-23 note) or allow github.com and raw.githubusercontent.com in Setup, Capabilities, then rerun the install.
-- Once installed, apply its design guidance to Phase 3 token and primitive decisions only where it does not conflict with DESIGN_SYSTEM.md exclusions.
+- `DATABASE_URL` not yet provisioned (no local Docker or `psql` installed). Create a free Neon Postgres project, set `DATABASE_URL` in `.env.local`, then run `npm run db:migrate` and `npm run db:seed`.
+- Peer-dependency warning from `eslint-config-next@16.5.3` (transitive `eslint-plugin-*` packages declare `eslint` up to `^9`, while scaffold uses `eslint@^10`). Lint passes cleanly with zero errors.
+- Requested skill `nextlevelbuilder/ui-ux-pro-max-skill` is still not installed locally.
 - All business facts beyond product categories are unconfirmed (see PROJECT_REQUIREMENTS.md section 5).
-- No real product photos yet. Layout must not depend on stock imagery.
+- No real product photos yet. Layout uses honest placeholder mats and does not depend on stock imagery.
 
 ## Next step
 
-Receive owner answers (at minimum questions 1, 2, 6, 7, 12, 13 in PROJECT_REQUIREMENTS.md), then start P3-01 to P3-03.
+Provide a Neon `DATABASE_URL` (to run `db:migrate` and `db:seed`) and/or owner answers from `PROJECT_REQUIREMENTS.md` section 5, then proceed to Phase 4 (`P4-01` to `P4-07`: database-backed catalogue, product detail, cart, checkout, tracking, custom request form).
