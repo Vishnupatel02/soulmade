@@ -5,6 +5,7 @@ import {
   getPublicProductBySlug,
   getPublicSiteSettings,
 } from "@/modules/catalog/queries";
+import { canShowBuyOnMeesho } from "@/lib/validation";
 import { StockBadge } from "@/components/ui/StockBadge";
 import { StitchDivider } from "@/components/ui/StitchDivider";
 import { ProductGallery } from "@/components/storefront/ProductGallery";
@@ -80,33 +81,47 @@ export default async function ProductDetailPage({
             )}
           </div>
 
-          <AddToCartForm
-            productId={product.id}
-            basePricePaise={product.pricePaise}
-            availability={product.availability}
-            stockQuantity={product.stockQuantity}
-            maxPerOrder={product.maxPerOrder}
-            options={product.options}
-          />
+          {/* Option 1: Buy Directly through this website */}
+          <div className="space-y-2">
+            <p className="text-[0.8125rem] font-bold text-ink-soft">
+              Option 1: Buy directly on this website
+            </p>
+            <AddToCartForm
+              productId={product.id}
+              basePricePaise={product.pricePaise}
+              availability={product.availability}
+              stockQuantity={product.stockQuantity}
+              maxPerOrder={product.maxPerOrder}
+              options={product.options}
+            />
+          </div>
 
-          {/* Optional Meesho marketplace listing link (only shown when real URL is set) */}
-          {product.meeshoUrl && (
-            <div className="border border-cotton-200 bg-cotton-100 p-4">
-              <p className="text-[0.875rem] text-ink">
-                Prefer ordering via Meesho? This item has a verified listing:
+          {/* Option 2: Buy on Meesho (only when enabled, listed, and valid https:// URL) */}
+          {canShowBuyOnMeesho(product) && product.meeshoUrl && (
+            <div className="space-y-3 border border-cotton-200 bg-cotton-100 p-5">
+              <p className="text-[0.8125rem] font-bold text-ink-soft">
+                Option 2: Buy on Meesho
+              </p>
+              <p className="text-[0.9375rem] text-ink">
+                Prefer shopping on Meesho? You can also purchase this product
+                through our Meesho store.
               </p>
               <a
                 href={product.meeshoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex min-h-[40px] items-center text-[0.9375rem] font-bold text-indigo-vat underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-[4px] border border-indigo-vat bg-cotton-50 px-5 text-[0.875rem] font-bold text-indigo-vat hover:bg-cotton-200/40"
               >
-                Available on Meesho
+                Buy on Meesho
               </a>
+              <p className="text-[0.8125rem] text-ink-soft">
+                Opens the exact listing on Meesho. Orders placed on Meesho are
+                completed and tracked separately from website orders.
+              </p>
             </div>
           )}
 
-          {/* Priority feature: Ask the Seller About This Product */}
+          {/* Option 3: Ask the Seller About This Product */}
           <AskSellerModal
             productId={product.id}
             productName={product.name}

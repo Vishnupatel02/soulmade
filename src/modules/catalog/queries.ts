@@ -65,6 +65,8 @@ export interface PublicProductCard {
   leadTimeDays: number | null;
   isFeatured: boolean;
   meeshoUrl: string | null;
+  meeshoEnabled: boolean;
+  meeshoStatus: "not_listed" | "listed" | "out_of_stock" | "paused";
   categoryName: string;
   categorySlug: string;
   primaryImageUrl: string | null;
@@ -246,6 +248,8 @@ export async function getPublicProducts(params?: {
         leadTimeDays: products.leadTimeDays,
         isFeatured: products.isFeatured,
         meeshoUrl: products.meeshoUrl,
+        meeshoEnabled: products.meeshoEnabled,
+        meeshoStatus: products.meeshoStatus,
         categoryName: categories.name,
         categorySlug: categories.slug,
       })
@@ -315,6 +319,8 @@ export async function getPublicProductBySlug(
         isCustomisable: products.isCustomisable,
         isFeatured: products.isFeatured,
         meeshoUrl: products.meeshoUrl,
+        meeshoEnabled: products.meeshoEnabled,
+        meeshoStatus: products.meeshoStatus,
         categoryName: categories.name,
         categorySlug: categories.slug,
       })

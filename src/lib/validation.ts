@@ -160,8 +160,32 @@ export const adminProductSchema = z.object({
   isCustomisable: z.boolean().default(false),
   isFeatured: z.boolean().default(false),
   meeshoUrl: optionalHttpsUrlSchema,
+  meeshoEnabled: z.boolean().default(false),
+  meeshoStatus: z
+    .enum(["not_listed", "listed", "out_of_stock", "paused"])
+    .default("not_listed"),
   status: z.enum(["draft", "published"]).default("draft"),
 });
+
+export type MeeshoListingStatus = "not_listed" | "listed" | "out_of_stock" | "paused";
+
+/**
+ * Strict gate deciding whether to render the "Buy on Meesho" customer option.
+ * Never shows a Meesho purchase button when disabled, not listed, missing, or invalid URL.
+ */
+export function canShowBuyOnMeesho(product: {
+  meeshoEnabled: boolean;
+  meeshoStatus: MeeshoListingStatus;
+  meeshoUrl: string | null | undefined;
+}): boolean {
+  return (
+    product.meeshoEnabled === true &&
+    product.meeshoStatus === "listed" &&
+    typeof product.meeshoUrl === "string" &&
+    product.meeshoUrl.trim().length > 0 &&
+    isSafeHttpsUrl(product.meeshoUrl)
+  );
+}
 
 export const adminCategorySchema = z.object({
   name: z.string().trim().min(2, "Category name is required.").max(100),

@@ -10,6 +10,7 @@ import {
 import {
   isSafeHttpsUrl,
   buildWhatsAppUrl,
+  canShowBuyOnMeesho,
   productEnquirySchema,
   checkoutSchema,
 } from "../../src/lib/validation";
@@ -49,6 +50,44 @@ describe("validation and safe Meesho / WhatsApp URLs", () => {
     expect(isSafeHttpsUrl("http://www.meesho.com/insecure")).toBe(false);
     expect(isSafeHttpsUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeHttpsUrl("data:text/html,hi")).toBe(false);
+  });
+
+  it("gates Buy on Meesho strictly on enabled, listed, and valid https URL", () => {
+    expect(
+      canShowBuyOnMeesho({
+        meeshoEnabled: true,
+        meeshoStatus: "listed",
+        meeshoUrl: "https://www.meesho.com/crochet-bouquet/p/123",
+      })
+    ).toBe(true);
+    expect(
+      canShowBuyOnMeesho({
+        meeshoEnabled: false,
+        meeshoStatus: "listed",
+        meeshoUrl: "https://www.meesho.com/crochet-bouquet/p/123",
+      })
+    ).toBe(false);
+    expect(
+      canShowBuyOnMeesho({
+        meeshoEnabled: true,
+        meeshoStatus: "out_of_stock",
+        meeshoUrl: "https://www.meesho.com/crochet-bouquet/p/123",
+      })
+    ).toBe(false);
+    expect(
+      canShowBuyOnMeesho({
+        meeshoEnabled: true,
+        meeshoStatus: "listed",
+        meeshoUrl: "",
+      })
+    ).toBe(false);
+    expect(
+      canShowBuyOnMeesho({
+        meeshoEnabled: true,
+        meeshoStatus: "listed",
+        meeshoUrl: "javascript:alert(1)",
+      })
+    ).toBe(false);
   });
 
   it("builds WhatsApp links only when a real number is provided", () => {

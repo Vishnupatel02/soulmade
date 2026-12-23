@@ -97,6 +97,8 @@ function parseProductForm(formData: FormData) {
     isCustomisable: formData.get("isCustomisable") === "on",
     isFeatured: formData.get("isFeatured") === "on",
     meeshoUrl: formData.get("meeshoUrl") ?? "",
+    meeshoEnabled: formData.get("meeshoEnabled") === "on",
+    meeshoStatus: formData.get("meeshoStatus") ?? "not_listed",
     status: formData.get("status") ?? "draft",
   });
 }
@@ -115,6 +117,12 @@ export async function createProductAction(
     d.compareAtPriceRupees !== null ? rupeesToPaise(d.compareAtPriceRupees) : null;
   if (compareAtPricePaise !== null && compareAtPricePaise <= pricePaise) {
     return { ok: false, error: "Compare-at price must be higher than the selling price." };
+  }
+  if (d.meeshoEnabled && !d.meeshoUrl) {
+    return {
+      ok: false,
+      error: "Add a valid https:// Meesho listing URL before enabling Buy on Meesho.",
+    };
   }
   const slug = slugify(d.slug || d.name);
   if (!slug) return { ok: false, error: "Could not generate a valid URL slug." };
@@ -139,6 +147,8 @@ export async function createProductAction(
         isCustomisable: d.isCustomisable,
         isFeatured: d.isFeatured,
         meeshoUrl: d.meeshoUrl,
+        meeshoEnabled: d.meeshoEnabled,
+        meeshoStatus: d.meeshoStatus,
         status: d.status,
       })
       .returning({ id: products.id });
@@ -176,6 +186,12 @@ export async function updateProductAction(
   if (compareAtPricePaise !== null && compareAtPricePaise <= pricePaise) {
     return { ok: false, error: "Compare-at price must be higher than the selling price." };
   }
+  if (d.meeshoEnabled && !d.meeshoUrl) {
+    return {
+      ok: false,
+      error: "Add a valid https:// Meesho listing URL before enabling Buy on Meesho.",
+    };
+  }
   const slug = slugify(d.slug || d.name);
 
   try {
@@ -198,6 +214,8 @@ export async function updateProductAction(
         isCustomisable: d.isCustomisable,
         isFeatured: d.isFeatured,
         meeshoUrl: d.meeshoUrl,
+        meeshoEnabled: d.meeshoEnabled,
+        meeshoStatus: d.meeshoStatus,
         status: d.status,
         updatedAt: new Date(),
       })

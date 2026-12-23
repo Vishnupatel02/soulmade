@@ -2,6 +2,22 @@
 
 Format: date, phase, what changed, files touched, tests performed, outstanding issues. Newest entry at the top.
 
+## 2026-12-23, Dual purchase channel: Buy Directly / Buy on Meesho / Ask the Seller
+
+### Key changes
+- **Schema (`src/db/schema/index.ts`, migration `0002_abnormal_kronos.sql`)**: added `meesho_enabled` (boolean) and `meesho_status` (`not_listed` | `listed` | `out_of_stock` | `paused`) with check constraint on `products`.
+- **Validation gate (`src/lib/validation.ts`)**: added `canShowBuyOnMeesho()` ensuring the "Buy on Meesho" option never renders unless enabled, listed, and backed by a valid `https://` URL.
+- **Admin controls (`src/modules/admin/actions.ts`, `src/components/admin/ProductForm.tsx`, `src/app/admin/(protected)/products/page.tsx`)**: dedicated Meesho purchase channel fieldset per product (exact listing URL, listing status dropdown, enable/disable toggle). Rejects enabling without a valid `https://` URL.
+- **Storefront (`src/app/(storefront)/product/[slug]/page.tsx`, `src/components/storefront/ProductCard.tsx`, `src/components/storefront/AskSellerModal.tsx`)**: clearly separates **Option 1: Buy directly on this website**, **Option 2: Buy on Meesho** (with exact messaging and separate-order note), and **Option 3: Ask the seller**. Website and Meesho availability stay fully independent.
+- **Tests**: added `canShowBuyOnMeesho` cases in `tests/unit/security-payments-validation.test.ts`.
+
+### Verification results
+- `npm run db:generate`: passed (`0002_abnormal_kronos.sql`).
+- `npm run typecheck`: passed (0 errors).
+- `npm run test`: passed (2 files, 17/17 tests).
+- `npm run lint`: passed (0 errors).
+- `npm run build`: passed (32 routes).
+
 ## 2026-12-23, Complete local storefront, Ask the Seller, Meesho channel, /admin, Razorpay, and uploads
 
 ### Key changes

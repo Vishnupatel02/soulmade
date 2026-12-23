@@ -56,6 +56,11 @@ export const products = pgTable(
     isCustomisable: boolean("is_customisable").notNull().default(false),
     isFeatured: boolean("is_featured").notNull().default(false),
     meeshoUrl: text("meesho_url"),
+    meeshoEnabled: boolean("meesho_enabled").notNull().default(false),
+    meeshoStatus: text("meesho_status")
+      .notNull()
+      .default("not_listed")
+      .$type<"not_listed" | "listed" | "out_of_stock" | "paused">(),
     status: text("status")
       .notNull()
       .default("draft")
@@ -89,6 +94,10 @@ export const products = pgTable(
     check(
       "products_status_valid",
       sql`${table.status} in ('draft', 'published')`
+    ),
+    check(
+      "products_meesho_status_valid",
+      sql`${table.meeshoStatus} in ('not_listed', 'listed', 'out_of_stock', 'paused')`
     ),
   ]
 );

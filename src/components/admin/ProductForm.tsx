@@ -37,6 +37,8 @@ export interface EditableProduct {
   isCustomisable: boolean;
   isFeatured: boolean;
   meeshoUrl: string | null;
+  meeshoEnabled: boolean;
+  meeshoStatus: "not_listed" | "listed" | "out_of_stock" | "paused";
   status: "draft" | "published";
 }
 
@@ -232,14 +234,46 @@ export function AdminProductForm({
         defaultValue={product?.materials ?? ""}
       />
 
-      <TextField
-        id="p-meesho"
-        name="meeshoUrl"
-        label="Meesho listing URL (optional, https:// only)"
-        placeholder="https://www.meesho.com/..."
-        helperText="Leave blank unless this product has a live verified Meesho listing."
-        defaultValue={product?.meeshoUrl ?? ""}
-      />
+      <fieldset className="space-y-4 border border-cotton-200 bg-cotton-50 p-4">
+        <legend className="px-1 text-[0.875rem] font-bold text-ink">
+          Meesho purchase channel (independent from website stock)
+        </legend>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <TextField
+            id="p-meesho"
+            name="meeshoUrl"
+            label="Exact Meesho product listing URL (https:// only)"
+            placeholder="https://www.meesho.com/..."
+            helperText="Leave blank unless this product has a live verified Meesho listing."
+            defaultValue={product?.meeshoUrl ?? ""}
+          />
+          <SelectField
+            id="p-meesho-status"
+            name="meeshoStatus"
+            label="Meesho listing status"
+            defaultValue={product?.meeshoStatus ?? "not_listed"}
+            options={[
+              { value: "not_listed", label: "Not listed" },
+              { value: "listed", label: "Listed and available" },
+              { value: "out_of_stock", label: "Out of stock on Meesho" },
+              { value: "paused", label: "Paused" },
+            ]}
+          />
+        </div>
+        <label className="inline-flex items-center gap-2 text-[0.9375rem] font-bold text-ink">
+          <input
+            type="checkbox"
+            name="meeshoEnabled"
+            defaultChecked={product?.meeshoEnabled ?? false}
+          />
+          Enable &quot;Buy on Meesho&quot; option on this product
+        </label>
+        <p className="text-[0.8125rem] text-ink-soft">
+          Customers only see the Buy on Meesho button when this toggle is on,
+          status is &quot;Listed and available&quot;, and a valid https:// URL is
+          saved. Website and Meesho inventory do not sync automatically.
+        </p>
+      </fieldset>
 
       <div className="flex flex-wrap gap-6 pt-1">
         <label className="inline-flex items-center gap-2 text-[0.9375rem] font-bold text-ink">

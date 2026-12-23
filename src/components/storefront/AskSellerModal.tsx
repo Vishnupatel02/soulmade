@@ -74,6 +74,9 @@ export function AskSellerModal({
 
   return (
     <div className="space-y-3 border-t border-cotton-200 pt-5">
+      <p className="text-[0.8125rem] font-bold text-ink-soft">
+        Option 3: Ask the seller
+      </p>
       <div className="flex flex-wrap gap-3">
         <Button
           type="button"

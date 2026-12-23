@@ -18,6 +18,8 @@ export default async function AdminProductsPage() {
       status: products.status,
       isFeatured: products.isFeatured,
       meeshoUrl: products.meeshoUrl,
+      meeshoEnabled: products.meeshoEnabled,
+      meeshoStatus: products.meeshoStatus,
       categoryName: categories.name,
     })
     .from(products)
@@ -83,7 +85,11 @@ export default async function AdminProductsPage() {
                     />
                   </td>
                   <td className="px-4 py-3 text-ink-soft">
-                    {p.meeshoUrl ? "Listed" : "Not linked"}
+                    {p.meeshoEnabled && p.meeshoStatus === "listed" && p.meeshoUrl
+                      ? "Buy enabled"
+                      : p.meeshoStatus === "not_listed"
+                        ? "Not listed"
+                        : `${p.meeshoStatus} (hidden)`}
                   </td>
                 </tr>
               ))
