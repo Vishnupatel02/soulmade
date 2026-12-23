@@ -58,28 +58,38 @@ export async function adminLoginAction(
   _prevState: { ok?: boolean; error?: string } | null,
   formData: FormData
 ): Promise<{ ok?: boolean; error?: string }> {
-  const hdrs = await headers();
-  const ip = getClientIpFromHeaders(hdrs);
-  const limit = checkRateLimit(`admin_login:${ip}`, 10, 15 * 60 * 1000);
-  if (!limit.allowed) {
+  try {
+    const hdrs = await headers();
+    const ip = getClientIpFromHeaders(hdrs);
+    const limit = checkRateLimit(`admin_login:${ip}`, 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return {
+        error: `Too many login attempts. Please wait ${limit.retryAfterSeconds} seconds.`,
+      };
+    }
+
+    const parsed = adminLoginSchema.safeParse({
+      email: formData.get("email"),
+      password: formData.get("password"),
+    });
+    if (!parsed.success) {
+      return { error: parsed.error.issues[0]?.message ?? "Enter email and password." };
+    }
+
+    const res = await authenticateAdmin(parsed.data.email, parsed.data.password);
+    if (!res.ok) {
+      return { error: res.error };
+    }
+    return { ok: true };
+  } catch (err) {
+    console.error(
+      "adminLoginAction error:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
     return {
-      error: `Too many login attempts. Please wait ${limit.retryAfterSeconds} seconds.`,
+      error: "Unable to sign in right now. Please try again.",
     };
   }
-
-  const parsed = adminLoginSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Enter email and password." };
-  }
-
-  const res = await authenticateAdmin(parsed.data.email, parsed.data.password);
-  if (!res.ok) {
-    return { error: res.error };
-  }
-  return { ok: true };
 }
 
 export async function adminLogoutAction(): Promise<void> {
