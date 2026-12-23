@@ -10,6 +10,7 @@ import {
   verifyPassword,
 } from "@/lib/security";
 import { getClientIpFromHeaders } from "@/lib/rate-limit";
+import { hasDatabaseUrl } from "@/lib/env";
 
 export const ADMIN_SESSION_COOKIE = "hc_admin_session";
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -48,7 +49,7 @@ export async function recordAuditLog(params: {
  * Never caches across different requests or users.
  */
 export const getAdminSession = cache(async (): Promise<AdminSessionUser | null> => {
-  if (!process.env.DATABASE_URL) return null;
+  if (!hasDatabaseUrl()) return null;
   try {
     const cookieStore = await cookies();
     const rawToken = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
@@ -90,10 +91,10 @@ export async function authenticateAdmin(
   email: string,
   password: string
 ): Promise<{ ok: true; user: AdminSessionUser } | { ok: false; error: string }> {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return {
       ok: false,
-      error: "Database is not configured. Set DATABASE_URL in .env.local first.",
+      error: "Database is not configured. Set SUPABASE_DATABASE_URL or DATABASE_URL first.",
     };
   }
 
@@ -199,7 +200,7 @@ export async function authenticateAdmin(
 export async function logoutAdmin(): Promise<void> {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
-  if (rawToken && process.env.DATABASE_URL) {
+  if (rawToken && hasDatabaseUrl()) {
     try {
       const db = getDb();
       await db

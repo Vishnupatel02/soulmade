@@ -14,6 +14,7 @@ import {
 import { generateOpaqueToken } from "@/lib/security";
 import { calculateLineTotalPaise } from "@/lib/money";
 import { resolveProductImageUrl } from "@/lib/images";
+import { hasDatabaseUrl } from "@/lib/env";
 
 const CART_COOKIE = "hc_cart_token";
 const CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -40,7 +41,7 @@ export interface CartView {
 }
 
 export async function getCart(): Promise<CartView> {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return { items: [], itemCount: 0, subtotalPaise: 0 };
   }
   try {
@@ -178,7 +179,7 @@ export async function addToCartAction(params: {
   quantity: number;
   selectedOptions?: SelectedOptionSnapshot[];
 }): Promise<{ ok: true; itemCount: number } | { ok: false; error: string }> {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return {
       ok: false,
       error: "Cart requires a configured PostgreSQL database (DATABASE_URL).",
@@ -279,7 +280,7 @@ export async function updateCartItemQtyAction(
   cartItemId: string,
   quantity: number
 ): Promise<{ ok: boolean; error?: string }> {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return { ok: false, error: "Database not configured." };
   }
   const cookieStore = await cookies();
@@ -310,7 +311,7 @@ export async function updateCartItemQtyAction(
 }
 
 export async function clearCartAfterOrder(): Promise<void> {
-  if (!process.env.DATABASE_URL) return;
+  if (!hasDatabaseUrl()) return;
   const cookieStore = await cookies();
   const token = cookieStore.get(CART_COOKIE)?.value;
   if (!token) return;

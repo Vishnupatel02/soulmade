@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getEnv } from "@/lib/env";
+import { getConfiguredDatabaseUrl, getDatabaseProviderLabel } from "@/lib/env";
 
 export async function GET() {
-  const env = getEnv();
   return NextResponse.json({
     status: "ok",
-    databaseConfigured: Boolean(env.DATABASE_URL),
+    databaseConfigured: Boolean(getConfiguredDatabaseUrl()),
+    databaseProvider: getDatabaseProviderLabel(),
     timestamp: new Date().toISOString(),
   });
 }

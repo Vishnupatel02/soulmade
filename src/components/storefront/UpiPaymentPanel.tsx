@@ -1,9 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/FormFields";
-import { submitUpiReferenceAction } from "@/modules/orders/server";
 import { UPI_APP_OPTIONS, type UpiAppId } from "@/lib/payments/upi";
 import { detectIsMobileClient } from "@/lib/device";
 
@@ -15,7 +12,6 @@ export function UpiPaymentPanel({
   qrDataUrl,
   initialIsMobile,
   initialUpiApp,
-  existingReference,
   paymentStatus,
 }: {
   orderNumber: string;
@@ -25,15 +21,10 @@ export function UpiPaymentPanel({
   qrDataUrl: string | null;
   initialIsMobile: boolean;
   initialUpiApp: UpiAppId;
-  existingReference: string | null;
   paymentStatus: string;
 }) {
   const [isMobile, setIsMobile] = useState(initialIsMobile);
   const [selectedApp, setSelectedApp] = useState<UpiAppId>(initialUpiApp);
-  const [utr, setUtr] = useState(existingReference ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [savedRef, setSavedRef] = useState<string | null>(existingReference);
   const [copiedUpi, setCopiedUpi] = useState(false);
 
   useEffect(() => {
@@ -59,22 +50,6 @@ export function UpiPaymentPanel({
 
   const selectedAppLabel =
     UPI_APP_OPTIONS.find((a) => a.id === selectedApp)?.label ?? "UPI app";
-
-  async function handleSaveUtr(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    const res = await submitUpiReferenceAction({
-      orderNumber,
-      upiReference: utr,
-    });
-    setSaving(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
-    }
-    setSavedRef(utr.trim().toUpperCase());
-  }
 
   async function copyUpiId() {
     if (!upiId) return;
@@ -154,8 +129,11 @@ export function UpiPaymentPanel({
           )}
 
           <div className="space-y-2 text-[0.9375rem]">
-            <p className="font-bold text-ink">
-              Scan to pay {amountFormatted}
+            <p className="font-sans text-[1.5rem] font-bold tabular-nums text-ink">
+              {amountFormatted}
+            </p>
+            <p className="text-[0.875rem] text-ink-soft">
+              Scan to pay · Ref: <strong className="text-ink">{orderNumber}</strong>
             </p>
             <p className="tabular-nums text-[0.875rem] text-ink-soft">
               UPI ID: <strong className="text-ink">{upiId}</strong>
@@ -170,35 +148,6 @@ export function UpiPaymentPanel({
           </div>
         </div>
       )}
-
-      {/* Subtle optional UTR reference disclosure */}
-      <details className="border-t border-cotton-200/70 pt-3">
-        <summary className="cursor-pointer py-1 text-[0.8125rem] font-bold text-ink-soft hover:text-ink">
-          Add UTR / transaction reference (optional)
-        </summary>
-        <form onSubmit={handleSaveUtr} className="mt-3 space-y-3">
-          <TextField
-            id="upi-utr"
-            label="UTR reference number"
-            placeholder="435612345678"
-            value={utr}
-            onChange={(e) => setUtr(e.target.value)}
-          />
-          {error && (
-            <p role="alert" className="text-[0.8125rem] text-madder">
-              {error}
-            </p>
-          )}
-          {savedRef && (
-            <p role="status" className="text-[0.8125rem] font-bold text-ink">
-              Saved: <span className="tabular-nums">{savedRef}</span> (pending verification)
-            </p>
-          )}
-          <Button type="submit" variant="secondary" isLoading={saving}>
-            Save reference
-          </Button>
-        </form>
-      </details>
     </div>
   );
 }

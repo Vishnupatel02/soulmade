@@ -7,6 +7,7 @@ import { orders } from "@/db/schema";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
 import { buildUpiPaymentUri, type UpiAppId } from "@/lib/payments/upi";
 import { isMobileUserAgent } from "@/lib/device";
+import { hasDatabaseUrl } from "@/lib/env";
 import { formatPaise } from "@/lib/money";
 import { Price } from "@/components/ui/Price";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -44,7 +45,7 @@ export default async function OrderConfirmationPage({
     upiReference: string | null;
   } | null = null;
 
-  if (process.env.DATABASE_URL) {
+  if (hasDatabaseUrl()) {
     try {
       const db = getDb();
       const [row] = await db
@@ -166,10 +167,12 @@ export default async function OrderConfirmationPage({
           </div>
           {order && (
             <div className="text-right">
-              <p className="text-[0.8125rem] font-bold text-ink-soft">Total</p>
+              <p className="text-[0.8125rem] font-bold text-ink-soft">
+                Total amount
+              </p>
               <Price
                 paise={order.totalPaise}
-                className="font-display text-[1.4rem] font-semibold text-ink"
+                className="font-sans text-[2.25rem] font-bold leading-tight text-ink sm:text-[2.75rem]"
               />
             </div>
           )}
@@ -184,7 +187,6 @@ export default async function OrderConfirmationPage({
             qrDataUrl={qrDataUrl}
             initialIsMobile={initialIsMobile}
             initialUpiApp={appId}
-            existingReference={order.upiReference}
             paymentStatus={order.paymentStatus}
           />
         )}

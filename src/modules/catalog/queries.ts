@@ -12,6 +12,7 @@ import {
 import { CONFIRMED_CATEGORIES } from "@/lib/site";
 import { resolveProductImageUrl } from "@/lib/images";
 import { expandSearchTerms } from "@/lib/search";
+import { hasDatabaseUrl } from "@/lib/env";
 
 export interface PublicSiteSettings {
   storeName: string | null;
@@ -110,7 +111,7 @@ export interface PublicProductDetail extends PublicProductCard {
  * between StorefrontLayout and page components within the same render).
  */
 export const getPublicSiteSettings = cache(async (): Promise<PublicSiteSettings> => {
-  if (!process.env.DATABASE_URL) return DEFAULT_SETTINGS;
+  if (!hasDatabaseUrl()) return DEFAULT_SETTINGS;
   try {
     const db = getDb();
     const [row] = await db
@@ -146,7 +147,7 @@ export const getPublicCategories = cache(async (): Promise<{
   categories: PublicCategory[];
   dbAvailable: boolean;
 }> => {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return {
       dbAvailable: false,
       categories: CONFIRMED_CATEGORIES.map((c, idx) => ({
@@ -212,7 +213,7 @@ export async function getPublicProducts(params?: {
   featuredOnly?: boolean;
   limit?: number;
 }): Promise<{ products: PublicProductCard[]; dbAvailable: boolean }> {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return { products: [], dbAvailable: false };
   }
   try {
@@ -320,7 +321,7 @@ export async function getPublicProducts(params?: {
 export async function getPublicProductBySlug(
   slug: string
 ): Promise<PublicProductDetail | null> {
-  if (!process.env.DATABASE_URL) return null;
+  if (!hasDatabaseUrl()) return null;
   try {
     const db = getDb();
     const [row] = await db

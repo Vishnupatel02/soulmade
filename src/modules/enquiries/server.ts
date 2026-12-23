@@ -8,7 +8,7 @@ import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { generateReference } from "@/lib/security";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
 import { enqueueNotification } from "@/lib/notifications";
-import { getEnv } from "@/lib/env";
+import { getEnv, hasDatabaseUrl } from "@/lib/env";
 
 export async function submitProductEnquiryAction(
   rawInput: unknown
@@ -26,7 +26,7 @@ export async function submitProductEnquiryAction(
     return { ok: true, reference: generateReference("EN") };
   }
 
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return {
       ok: false,
       error: "Database is not configured yet. Please set DATABASE_URL in .env.local to save enquiries.",

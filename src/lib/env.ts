@@ -5,6 +5,7 @@ const serverEnvSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   DATABASE_URL: z.string().url().optional(),
+  SUPABASE_DATABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SITE_URL: z
     .string()
     .url()
@@ -52,14 +53,41 @@ export function getEnv(): ServerEnv {
   return cachedEnv;
 }
 
+export function hasDatabaseUrl(): boolean {
+  return Boolean(process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL);
+}
+
 /**
- * Returns DATABASE_URL or throws an explicit error when DB access is required.
+ * Resolves the active PostgreSQL URL cleanly.
+ * Prefers the verified Mumbai Supabase PostgreSQL URL (`SUPABASE_DATABASE_URL`)
+ * when configured; otherwise reads `DATABASE_URL`.
+ */
+export function getConfiguredDatabaseUrl(): string | null {
+  const env = getEnv();
+  return env.SUPABASE_DATABASE_URL || env.DATABASE_URL || null;
+}
+
+/**
+ * Returns non-secret database provider label for health checks.
+ */
+export function getDatabaseProviderLabel(): "supabase" | "neon" | "postgres" | "none" {
+  const url = getConfiguredDatabaseUrl();
+  if (!url) return "none";
+  if (url.includes("pooler.supabase.com") || url.includes(".supabase.co")) {
+    return "supabase";
+  }
+  if (url.includes(".neon.tech")) return "neon";
+  return "postgres";
+}
+
+/**
+ * Returns the configured database URL or throws an explicit error when DB access is required.
  */
 export function requireDatabaseUrl(): string {
-  const url = getEnv().DATABASE_URL;
+  const url = getConfiguredDatabaseUrl();
   if (!url) {
     throw new Error(
-      "DATABASE_URL is not configured. Copy .env.example to .env.local and set a PostgreSQL connection string."
+      "Database URL is not configured. Set SUPABASE_DATABASE_URL or DATABASE_URL in environment variables."
     );
   }
   return url;

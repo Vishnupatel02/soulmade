@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { orders, orderStatusHistory, payments } from "@/db/schema";
 import { verifyRazorpayPaymentSignature } from "@/lib/payments/razorpay";
+import { hasDatabaseUrl } from "@/lib/env";
 
 const verifySchema = z.object({
   razorpay_order_id: z.string().min(1),
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid payment signature" }, { status: 400 });
   }
 
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 

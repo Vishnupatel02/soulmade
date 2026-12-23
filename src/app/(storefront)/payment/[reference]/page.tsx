@@ -8,6 +8,7 @@ import { orders, paymentAttempts } from "@/db/schema";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
 import { buildUpiPaymentUri, type UpiAppId } from "@/lib/payments/upi";
 import { isMobileUserAgent } from "@/lib/device";
+import { hasDatabaseUrl } from "@/lib/env";
 import { formatPaise } from "@/lib/money";
 import { Price } from "@/components/ui/Price";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -56,7 +57,7 @@ export default async function PaymentAttemptPage({
     headers(),
   ]);
 
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     notFound();
   }
 
@@ -129,10 +130,12 @@ export default async function PaymentAttemptPage({
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[0.8125rem] font-bold text-ink-soft">Total</p>
+            <p className="text-[0.8125rem] font-bold text-ink-soft">
+              Total amount
+            </p>
             <Price
               paise={attempt.totalPaise}
-              className="font-display text-[1.4rem] font-semibold text-ink"
+              className="font-sans text-[2.25rem] font-bold leading-tight text-ink sm:text-[2.75rem]"
             />
           </div>
         </div>
@@ -146,7 +149,6 @@ export default async function PaymentAttemptPage({
             qrDataUrl={qrDataUrl}
             initialIsMobile={initialIsMobile}
             initialUpiApp={appId}
-            existingReference={attempt.upiReference}
             paymentStatus="unpaid"
           />
         )}

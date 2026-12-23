@@ -27,7 +27,7 @@ import {
   formatOwnerOrderEmail,
   sendWhatsAppOrderAlertIfConfigured,
 } from "@/lib/notifications";
-import { getEnv } from "@/lib/env";
+import { getEnv, hasDatabaseUrl } from "@/lib/env";
 
 export interface CheckoutResult {
   ok: true;
@@ -40,7 +40,7 @@ export interface CheckoutResult {
 export async function placeOrderAction(
   rawInput: unknown
 ): Promise<CheckoutResult | { ok: false; error: string }> {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return {
       ok: false,
       error: "Orders require a configured PostgreSQL database (DATABASE_URL).",
@@ -377,7 +377,7 @@ export async function lookupOrderForTrackingAction(rawInput: unknown): Promise<
     }
   | { ok: false; error: string }
 > {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return {
       ok: false,
       error: "Order tracking requires a configured PostgreSQL database (DATABASE_URL).",
@@ -473,7 +473,7 @@ export async function submitUpiReferenceAction(params: {
   orderNumber: string;
   upiReference: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return { ok: false, error: "Database is not configured." };
   }
   const ref = params.upiReference.trim().toUpperCase();

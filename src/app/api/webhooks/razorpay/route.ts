@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { orders, orderStatusHistory, payments } from "@/db/schema";
 import { verifyRazorpayWebhookSignature } from "@/lib/payments/razorpay";
+import { hasDatabaseUrl } from "@/lib/env";
 
 export async function POST(req: NextRequest) {
   const signature = req.headers.get("x-razorpay-signature") ?? "";
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseUrl()) {
     return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
