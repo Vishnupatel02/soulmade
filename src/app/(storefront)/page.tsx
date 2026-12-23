@@ -61,16 +61,24 @@ export default async function HomePage() {
               frames made to gift and keep.
             </p>
 
-            {/* Prominent product search bar */}
-            <div className="max-w-[580px] pt-1">
+            {/* Desktop hero search bar (mobile uses the sticky header search bar only) */}
+            <div className="hidden max-w-[580px] pt-1 lg:block">
               <SearchBar />
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <LinkButton href="/shop" variant="primary">
+            <div className="grid grid-cols-2 items-stretch gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
+              <LinkButton
+                href="/shop"
+                variant="primary"
+                className="px-3 text-center text-[0.8125rem] leading-tight sm:px-5 sm:text-[0.875rem]"
+              >
                 Shop the collection
               </LinkButton>
-              <LinkButton href="/custom-order" variant="secondary">
+              <LinkButton
+                href="/custom-order"
+                variant="secondary"
+                className="px-3 text-center text-[0.8125rem] leading-tight sm:px-5 sm:text-[0.875rem]"
+              >
                 Request a custom gift
               </LinkButton>
             </div>
@@ -184,30 +192,7 @@ export default async function HomePage() {
         </>
       )}
 
-      <StitchDivider />
-
-      {/* 6. Instagram section (directly below customer testimonials) */}
-      <section className="site-container py-16 md:py-20">
-        <div className="flex flex-col items-start justify-between gap-6 border border-cotton-200 bg-cotton-100 p-6 sm:flex-row sm:items-center md:p-8">
-          <div className="space-y-2">
-            <h2 className="type-h2 text-ink">Follow us on Instagram</h2>
-            <p className="max-w-[54ch] text-ink-soft">
-              See recent handmade pieces and work-in-progress updates at{" "}
-              <strong className="text-ink">{SITE_CONFIG.instagramHandle}</strong>.
-            </p>
-          </div>
-          <a
-            href={SITE_CONFIG.instagramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[4px] bg-indigo-vat px-5 text-[0.875rem] font-bold text-cotton-50 hover:bg-indigo-vat-hover"
-          >
-            {SITE_CONFIG.instagramHandle}
-          </a>
-        </div>
-      </section>
-
-      {/* 7. Custom order call to action on indigo ground with marigold button */}
+      {/* 6. Custom order call to action on indigo ground with marigold button */}
       <section className="bg-indigo-vat text-cotton-50">
         <div className="site-container py-16 md:py-24">
           <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
