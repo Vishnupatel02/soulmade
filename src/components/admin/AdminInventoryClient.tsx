@@ -1,0 +1,76 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
+import { adjustStockAction } from "@/modules/admin/actions";
+
+export function AdminInventoryClient({
+  rows,
+}: {
+  rows: Array<{
+    id: string;
+    name: string;
+    availability: string;
+    stockQuantity: number;
+  }>;
+}) {
+  const router = useRouter();
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(rows.map((r) => [r.id, String(r.stockQuantity)]))
+  );
+
+  return (
+    <div className="overflow-x-auto border border-cotton-200 bg-cotton-50">
+      <table className="w-full text-left text-[0.875rem]">
+        <thead className="border-b border-cotton-200 bg-cotton-100">
+          <tr>
+            <th className="px-4 py-3 font-bold">Product</th>
+            <th className="px-4 py-3 font-bold">Availability</th>
+            <th className="px-4 py-3 font-bold">Quantity</th>
+            <th className="px-4 py-3 font-bold">Action</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-cotton-200">
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={4} className="px-4 py-8 text-ink-soft">
+                No products found.
+              </td>
+            </tr>
+          ) : (
+            rows.map((r) => (
+              <tr key={r.id}>
+                <td className="px-4 py-3 font-bold">{r.name}</td>
+                <td className="px-4 py-3 text-ink-soft">{r.availability}</td>
+                <td className="px-4 py-3">
+                  <input
+                    type="number"
+                    min="0"
+                    value={values[r.id] ?? "0"}
+                    onChange={(e) =>
+                      setValues((prev) => ({ ...prev, [r.id]: e.target.value }))
+                    }
+                    className="tabular-nums min-h-[38px] w-24 rounded-[2px] border border-cotton-200 bg-cotton-50 px-2"
+                  />
+                </td>
+                <td className="px-4 py-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={async () => {
+                      await adjustStockAction(r.id, Number(values[r.id] ?? 0));
+                      router.refresh();
+                    }}
+                  >
+                    Update stock
+                  </Button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}

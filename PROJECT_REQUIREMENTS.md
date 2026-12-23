@@ -32,6 +32,8 @@ Priority meaning: MUST = first working release, SHOULD = next, COULD = later.
 | F-13 | Customer accounts with saved addresses and order history | COULD |
 | F-14 | Wishlist | COULD |
 | F-15 | Coupon codes | COULD |
+| F-16 | "Ask the Seller About This Product" enquiry form prefilled with product name and ID, optional WhatsApp button when real number configured | MUST (implemented) |
+| F-17 | Optional Meesho sales channel: per-product verified `https://` Meesho listing URL, configurable Meesho shop URL and homepage section | MUST (implemented, awaiting real URLs) |
 
 ### 2.2 Business management (admin)
 

@@ -1,18 +1,36 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { getPublicSiteSettings } from "@/modules/catalog/queries";
+import { getCartCount } from "@/modules/cart/server";
 
-export default function StorefrontLayout({
+export const dynamic = "force-dynamic";
+
+export default async function StorefrontLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [settings, cartCount] = await Promise.all([
+    getPublicSiteSettings(),
+    getCartCount(),
+  ]);
+
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader cartCount={0} />
+      <SiteHeader
+        cartCount={cartCount}
+        brandName={settings.storeName}
+        announcement={settings.announcement}
+      />
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter
+        brandName={settings.storeName}
+        contactEmail={settings.contactEmail}
+        contactPhone={settings.contactPhone}
+        meeshoShopUrl={settings.meeshoShopUrl}
+      />
     </div>
   );
 }

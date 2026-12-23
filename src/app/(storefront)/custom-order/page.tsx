@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import { PolicyPage } from "@/components/layout/PolicyPage";
+import { CustomOrderForm } from "@/components/storefront/CustomOrderForm";
 
 export const metadata: Metadata = { title: "Custom order request" };
 
 export default function CustomOrderPage() {
   return (
-    <PolicyPage
-      title="Custom order request"
-      summary="Tell us the item type, colours, approximate budget, and the date you need it by."
-      pendingNote="Phase 4 will wire this page to the live custom_requests database table and admin queue once PostgreSQL is connected."
-    />
+    <div className="site-container py-14 md:py-20">
+      <div className="mb-8 max-w-[60ch] space-y-3">
+        <h1 className="type-h1 text-ink">Custom order request</h1>
+        <p className="text-ink-soft">
+          Tell us the item type, preferred colours, budget range, and when you
+          need it. The maker responds with availability and a real quote before
+          any payment is requested.
+        </p>
+      </div>
+      <CustomOrderForm />
+    </div>
   );
 }

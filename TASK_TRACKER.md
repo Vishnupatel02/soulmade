@@ -1,7 +1,7 @@
 # TASK_TRACKER
 
 Last updated: 2026-12-23
-Current phase: Phase 3 complete (pending live PostgreSQL connection to apply migration and seed). Ready for Phase 4 once database URL and owner inputs are available.
+Current phase: Phases 3 to 6 code-complete for local development and verified by typecheck, lint, unit tests (16/16), and production build (32 routes). Live DB migration, real owner content, and payment/email/Cloudinary credentials remain pending.
 
 Status values: TODO, IN PROGRESS, BLOCKED (waiting on owner answer), DONE (verified only).
 
@@ -47,39 +47,39 @@ Status values: TODO, IN PROGRESS, BLOCKED (waiting on owner answer), DONE (verif
 
 | ID | Task | Status | Notes |
 |----|------|--------|-------|
-| P4-01 | Homepage | TODO | |
-| P4-02 | Catalogue with category filter, search, sort | TODO | |
-| P4-03 | Product detail with gallery, options, availability | TODO | |
-| P4-04 | Cart | TODO | |
-| P4-05 | Checkout and order confirmation | TODO | |
-| P4-06 | Order tracking | TODO | |
-| P4-07 | Custom order request form | TODO | |
-| P4-08 | Contact and static legal pages with real owner content | BLOCKED | Needs owner details |
-| P4-09 | Responsive and accessibility checks | TODO | |
+| P4-01 | Homepage | DONE | Hero, category strip, featured products, optional Meesho section, custom CTA, maker note |
+| P4-02 | Catalogue with category filter, search, sort | DONE | /shop GET filter form and dynamic /category/[slug] |
+| P4-03 | Product detail with gallery, options, availability | DONE | /product/[slug] with gallery, variant options, Ask the Seller, optional Meesho link |
+| P4-04 | Cart | DONE | Server-backed httpOnly cookie cart with qty update and remove |
+| P4-05 | Checkout and order confirmation | DONE | /checkout with server-side price/stock validation + /order/[orderNumber]/confirmation |
+| P4-06 | Order tracking | DONE | /track rate-limited lookup by order number + phone/email |
+| P4-07 | Custom order request form | DONE | /custom-order with honeypot and rate limiting |
+| P4-08 | Contact and static legal pages with real owner content | IN PROGRESS | /contact live enquiry form implemented; real contact details & policy text pending owner answers |
+| P4-09 | Responsive and accessibility checks | DONE | Mobile menu, >= 44px touch targets, marigold focus rings, semantic forms, prefers-reduced-motion |
 
 ## Phase 5: Business administration
 
 | ID | Task | Status | Notes |
 |----|------|--------|-------|
-| P5-01 | Admin authentication, sessions, rate limit | TODO | |
-| P5-02 | Dashboard | TODO | |
-| P5-03 | Product and category management with image upload | TODO | |
-| P5-04 | Inventory management | TODO | |
-| P5-05 | Order management and status history | TODO | |
-| P5-06 | Custom request handling | TODO | |
-| P5-07 | Customers list | TODO | |
-| P5-08 | Reports | TODO | |
-| P5-09 | Audit log | TODO | |
+| P5-01 | Admin authentication, sessions, rate limit | DONE | scrypt + timingSafeEqual, httpOnly hashed DB sessions, lockout, scripts/create-admin.ts |
+| P5-02 | Dashboard | DONE | Live DB counts, paid revenue, recent orders |
+| P5-03 | Product and category management with image upload | DONE | Full CRUD, archive/delete confirm, variant options, Meesho URL, /api/admin/upload (JPG/PNG/WebP magic-byte checked) |
+| P5-04 | Inventory management | DONE | /admin/inventory live stock adjustments |
+| P5-05 | Order management and status history | DONE | /admin/orders and /admin/orders/[id] state machine transitions + tracking info |
+| P5-06 | Custom request handling | DONE | /admin/custom-requests and /admin/enquiries (product enquiries) |
+| P5-07 | Customers list | TODO | Customers table active and populated on checkout; dedicated list view optional later |
+| P5-08 | Reports | IN PROGRESS | Live summary metrics & paid revenue shown on /admin dashboard |
+| P5-09 | Audit log | DONE | Written on login, product, category, inventory, order, enquiry, custom request, and settings mutations |
 
 ## Phase 6: Payment integration and notifications
 
 | ID | Task | Status | Notes |
 |----|------|--------|-------|
 | P6-01 | Owner KYC and Razorpay account (owner action) | BLOCKED | |
-| P6-02 | Hosted checkout creation and return verification | TODO | |
-| P6-03 | Webhook handler with signature and idempotency | TODO | |
-| P6-04 | Notification outbox and email templates | TODO | |
-| P6-05 | Manual UPI payment confirmation flow | TODO | |
+| P6-02 | Hosted checkout creation and return verification | DONE | src/lib/payments/razorpay.ts and POST /api/payments/razorpay/verify (disabled until keys set) |
+| P6-03 | Webhook handler with signature and idempotency | DONE | POST /api/webhooks/razorpay |
+| P6-04 | Notification outbox and email templates | DONE | src/lib/notifications.ts (Resend REST API, safely pending when unconfigured) |
+| P6-05 | Manual UPI payment confirmation flow | DONE | Default checkout mode awaiting payment; owner marks paid in /admin/orders/[id] |
 
 ## Phase 7: Security, testing, performance, deployment
 

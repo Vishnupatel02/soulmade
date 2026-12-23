@@ -13,17 +13,32 @@ const NAV_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function SiteHeader({ cartCount = 0 }: { cartCount?: number }) {
+export function SiteHeader({
+  cartCount = 0,
+  brandName,
+  announcement,
+}: {
+  cartCount?: number;
+  brandName?: string | null;
+  announcement?: string | null;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const displayName = brandName?.trim() || SITE_CONFIG.brandName;
 
   return (
     <header className="bg-cotton-50">
+      {announcement && (
+        <div className="bg-indigo-vat px-4 py-2 text-center text-[0.8125rem] font-bold text-cotton-50">
+          {announcement}
+        </div>
+      )}
+
       <div className="site-container flex min-h-[72px] items-center justify-between gap-4 py-3">
         <Link
           href="/"
           className="font-display text-[1.45rem] font-semibold tracking-[-0.01em] text-ink"
         >
-          {SITE_CONFIG.brandName}
+          {displayName}
         </Link>
 
         <nav

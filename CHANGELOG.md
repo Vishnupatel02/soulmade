@@ -2,6 +2,32 @@
 
 Format: date, phase, what changed, files touched, tests performed, outstanding issues. Newest entry at the top.
 
+## 2026-12-23, Complete local storefront, Ask the Seller, Meesho channel, /admin, Razorpay, and uploads
+
+### Key changes
+- **Database schema (`src/db/schema/index.ts`, migration `0001_yummy_rhino.sql`)**: extended to 19 tables with `product_enquiries`, `products.meesho_url`, `site_settings.meesho_shop_url`, and `site_settings.meesho_section_enabled`.
+- **Security & auth**: implemented zero-native-dependency `scrypt` + `timingSafeEqual` password hashing (`src/lib/security.ts`), opaque hashed DB sessions (`src/modules/auth/session.ts`), sliding-window rate limiting (`src/lib/rate-limit.ts`), audit logging, strict Zod validation (`src/lib/validation.ts`), safe `https://` URL enforcement for Meesho and tracking links, and `scripts/create-admin.ts`.
+- **Storefront completed**: live DB-backed `/`, `/shop` (search, category filter, sort), `/category/[slug]`, `/product/[slug]` (gallery, variants, quantity, add to cart, **Ask the Seller About This Product**, optional **Available on Meesho** link), `/cart`, `/checkout`, `/order/[orderNumber]/confirmation`, `/track`, `/custom-order`, `/contact`, and policy pages.
+- **Meesho sales channel**: optional per-product Meesho listing URL, optional Meesho shop link in footer, and configurable homepage Meesho section (`src/components/storefront/MeeshoSection.tsx`). Does not invent URLs, scrape Meesho, or imply automatic inventory sync.
+- **Separate `/admin` panel**: indigo-vat sidebar shell (`src/components/admin/AdminShell.tsx`), `/admin/login`, live dashboard (`/admin`), products CRUD with image uploads and variant editor, categories, orders & status transitions, product enquiries, custom requests, inventory adjustments, and website/Meesho settings.
+- **Payments & notifications**: Razorpay REST order creation, HMAC-SHA256 payment signature verification (`POST /api/payments/razorpay/verify`), raw-body webhook handler with idempotency (`POST /api/webhooks/razorpay`), manual UPI confirmation fallback, and Resend email helper (`src/lib/notifications.ts`).
+- **Safe image uploads**: `POST /api/admin/upload` checks admin session, MIME type, 8 MB limit, magic bytes (JPG/PNG/WebP, no SVG), and uses Cloudinary when configured or local `public/uploads/` otherwise.
+- **Next.js config**: removed `cacheComponents: true` from `next.config.ts` so dynamic cookie/session e-commerce routes work cleanly with SSR.
+- **Tests**: added `vitest.config.ts` and `tests/unit/security-payments-validation.test.ts`.
+
+### Verification results
+- `npm run db:generate`: passed (19 tables, migration `0001_yummy_rhino.sql`).
+- `npm run typecheck`: passed (0 errors).
+- `npm run test`: passed (2 test files, 16/16 tests).
+- `npm run lint`: passed (0 errors).
+- `npm run build`: passed (32 routes compiled cleanly).
+
+### Not yet executed (require live credentials / owner info)
+- Live `npm run db:migrate`, `npm run db:seed`, and `scripts/create-admin.ts` (awaiting `DATABASE_URL`).
+- Live browser end-to-end DB flows (awaiting provisioned Postgres DB).
+- Live Razorpay charges, Cloudinary uploads, and Resend emails (awaiting provider credentials and merchant KYC).
+- Real brand name, contact details, WhatsApp number, Meesho URLs, product photos, prices, and legal policy text.
+
 ## 2026-12-23, Phase 3: Project foundation, design system, and database schema
 
 ### Toolchain verified

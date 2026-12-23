@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
+import { StatusPill } from "@/components/ui/StatusPill";
+import { updateEnquiryAction } from "@/modules/admin/actions";
+
+export interface AdminEnquiryItem {
+  id: string;
+  reference: string;
+  productName: string;
+  customerName: string;
+  contactPhone: string;
+  contactEmail: string | null;
+  topic: string;
+  message: string;
+  status: "new" | "replied" | "closed";
+  adminNotes: string | null;
+  createdAt: string;
+}
+
+export function AdminEnquiriesClient({ items }: { items: AdminEnquiryItem[] }) {
+  const router = useRouter();
+  const [notes, setNotes] = useState<Record<string, string>>(() =>
+    Object.fromEntries(items.map((i) => [i.id, i.adminNotes ?? ""]))
+  );
+
+  if (items.length === 0) {
+    return (
+      <p className="border border-dashed border-cotton-200 bg-cotton-100 p-6 text-ink-soft">
+        No product enquiries yet.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {items.map((item) => (
+        <div key={item.id} className="space-y-3 border border-cotton-200 bg-cotton-100 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="tabular-nums text-[0.8125rem] font-bold text-ink-soft">
+                {item.reference} | {item.topic}
+              </p>
+              <h2 className="font-bold text-ink">
+                {item.productName}
+              </h2>
+              <p className="text-[0.875rem] text-ink-soft">
+                {item.customerName} | {item.contactPhone}
+                {item.contactEmail ? ` | ${item.contactEmail}` : ""}
+              </p>
+            </div>
+            <StatusPill
+              label={item.status}
+              tone={
+                item.status === "new"
+                  ? "warn"
+                  : item.status === "replied"
+                    ? "success"
+                    : "neutral"
+              }
+            />
+          </div>
+
+          <p className="whitespace-pre-line border border-cotton-200 bg-cotton-50 p-3 text-[0.9375rem] text-ink">
+            {item.message}
+          </p>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label
+                htmlFor={`enq-note-${item.id}`}
+                className="text-[0.8125rem] font-bold text-ink"
+              >
+                Internal note
+              </label>
+              <input
+                id={`enq-note-${item.id}`}
+                value={notes[item.id] ?? ""}
+                onChange={(e) =>
+                  setNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                }
+                className="mt-1 min-h-[40px] w-full rounded-[2px] border border-cotton-200 bg-cotton-50 px-3 text-[0.875rem]"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={async () => {
+                  await updateEnquiryAction({
+                    id: item.id,
+                    status: "replied",
+                    adminNotes: notes[item.id],
+                  });
+                  router.refresh();
+                }}
+              >
+                Mark replied
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={async () => {
+                  await updateEnquiryAction({
+                    id: item.id,
+                    status: "closed",
+                    adminNotes: notes[item.id],
+                  });
+                  router.refresh();
+                }}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

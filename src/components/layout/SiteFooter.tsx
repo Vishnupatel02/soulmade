@@ -2,18 +2,36 @@ import Link from "next/link";
 import { SITE_CONFIG, CONFIRMED_CATEGORIES } from "@/lib/site";
 import { StitchDivider } from "@/components/ui/StitchDivider";
 
-export function SiteFooter() {
+export function SiteFooter({
+  brandName,
+  contactEmail,
+  contactPhone,
+  meeshoShopUrl,
+}: {
+  brandName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  meeshoShopUrl?: string | null;
+}) {
+  const displayName = brandName?.trim() || SITE_CONFIG.brandName;
+
   return (
     <footer className="bg-indigo-vat text-cotton-50">
       <div className="site-container py-12 md:py-16">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <p className="font-display text-[1.4rem] font-semibold">
-              {SITE_CONFIG.brandName}
+              {displayName}
             </p>
             <p className="max-w-[30ch] text-[0.9375rem] text-cotton-50/85">
               {SITE_CONFIG.tagline}
             </p>
+            {contactPhone && (
+              <p className="text-[0.875rem] text-cotton-50/90">{contactPhone}</p>
+            )}
+            {contactEmail && (
+              <p className="text-[0.875rem] text-cotton-50/90">{contactEmail}</p>
+            )}
           </div>
 
           <div className="space-y-3">
@@ -69,6 +87,18 @@ export function SiteFooter() {
                   Contact
                 </Link>
               </li>
+              {meeshoShopUrl && (
+                <li>
+                  <a
+                    href={meeshoShopUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-cotton-50 hover:underline underline-offset-4"
+                  >
+                    Shop on Meesho
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -124,8 +154,12 @@ export function SiteFooter() {
         <StitchDivider tone="dark" className="my-8" />
 
         <div className="flex flex-col gap-2 text-[0.875rem] text-cotton-50/75 sm:flex-row sm:items-center sm:justify-between">
-          <p>{SITE_CONFIG.brandName}</p>
-          <p>Owner contact details and legal entity name will be added before launch.</p>
+          <p>{displayName}</p>
+          <p>
+            <Link href="/admin" className="hover:text-cotton-50 hover:underline underline-offset-4">
+              Owner login
+            </Link>
+          </p>
         </div>
       </div>
     </footer>

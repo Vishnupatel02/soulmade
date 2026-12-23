@@ -28,9 +28,40 @@ Read these nine root-level documents before making changes:
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in local values
+cp .env.example .env.local   # fill in DATABASE_URL and optional keys
+npm run db:migrate           # apply migrations (19 tables)
+npm run db:seed              # seed the 6 confirmed categories (no fake products)
+```
+
+Create the first admin account locally (no public registration exists):
+
+```bash
+$env:ADMIN_EMAIL="owner@example.com"
+$env:ADMIN_PASSWORD="StrongPassword123!"
+npx tsx scripts/create-admin.ts
+```
+
+Start the app:
+
+```bash
 npm run dev
 ```
+
+- Storefront: `http://localhost:3000`
+- Admin panel: `http://localhost:3000/admin` (redirects to `/admin/login`)
+
+## Optional Credentials (`.env.local`)
+
+- `DATABASE_URL`: PostgreSQL / Neon connection string (required for saving products, carts, orders, enquiries, and admin login).
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: product image hosting. When omitted, admin uploads fall back safely to local `public/uploads/` (JPG/PNG/WebP, max 8 MB, magic-byte checked, no SVG).
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`: India hosted checkout (UPI, cards, net banking) and webhook verification. Disabled for live transactions until configured; manual UPI confirmation works by default.
+- `RESEND_API_KEY`, `EMAIL_FROM`, `ORDER_NOTIFICATION_EMAIL`: transactional email notifications. Safely skipped/queued when unconfigured.
+
+## Meesho Sales Channel
+
+- Configure the optional Meesho shop URL and homepage section toggle in `/admin/settings`.
+- Add optional verified Meesho listing URLs per product in `/admin/products/[id]`.
+- Only `https://` URLs are accepted. The website does not scrape Meesho or imply automatic inventory sync.
 
 Available scripts:
 
@@ -39,6 +70,7 @@ Available scripts:
 - `npm run start` : serve production build
 - `npm run lint` : ESLint check
 - `npm run typecheck` : TypeScript strict check
+- `npm run test` : Vitest unit test suite
 - `npm run db:generate` : generate Drizzle migrations
 - `npm run db:migrate` : apply Drizzle migrations
 - `npm run db:seed` : run local seed script (never seed sample items in production)
