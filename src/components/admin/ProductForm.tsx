@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import {
   SelectField,
-  TextArea,
   TextField,
 } from "@/components/ui/FormFields";
 import {
@@ -172,7 +171,7 @@ export function AdminProductForm({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField
           id="p-price"
           name="priceRupees"
@@ -196,22 +195,6 @@ export function AdminProductForm({
               : ""
           }
         />
-        <TextField
-          id="p-stock"
-          name="stockQuantity"
-          label="Stock quantity"
-          type="number"
-          min="0"
-          defaultValue={product?.stockQuantity ?? 0}
-        />
-        <TextField
-          id="p-lead"
-          name="leadTimeDays"
-          label="Lead time (days)"
-          type="number"
-          min="0"
-          defaultValue={product?.leadTimeDays ?? ""}
-        />
       </div>
 
       <TextField
@@ -219,20 +202,6 @@ export function AdminProductForm({
         name="shortDescription"
         label="Short summary"
         defaultValue={product?.shortDescription ?? ""}
-      />
-      <TextArea
-        id="p-desc"
-        name="description"
-        label="Full description"
-        rows={5}
-        defaultValue={product?.description ?? ""}
-      />
-      <TextArea
-        id="p-materials"
-        name="materials"
-        label="Materials and care instructions"
-        rows={3}
-        defaultValue={product?.materials ?? ""}
       />
       <TextField
         id="p-tags"

@@ -1,5 +1,5 @@
 Place your brand logo file here as:
 
-  logo.svg
+  logo.png
 
-It will automatically appear in the header, footer, and as a subtle hero background watermark without editing application code.
+It is automatically used in the header, footer, and as a subtle hero background watermark without editing application code.

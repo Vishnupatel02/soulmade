@@ -4,6 +4,10 @@
  *   ADMIN_EMAIL=owner@example.com ADMIN_PASSWORD="StrongPassword123!" npx tsx scripts/create-admin.ts
  * Never hardcode real credentials in this file or commit them to Git.
  */
+import { loadEnvConfig } from "@next/env";
+
+loadEnvConfig(process.cwd());
+
 import { eq } from "drizzle-orm";
 import { getDb } from "../src/db/client";
 import { adminUsers } from "../src/db/schema";

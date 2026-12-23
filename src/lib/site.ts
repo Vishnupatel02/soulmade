@@ -5,14 +5,14 @@
  */
 
 export const SITE_CONFIG = {
-  brandName: "soulmate",
+  brandName: "soulmade",
   brandSubtitle: "handcrafted gifts",
-  fullBrandTitle: "soulmate handcrafted gifts",
+  fullBrandTitle: "soulmade handcrafted gifts",
   tagline: "Handcrafted bouquets, mould art, resin art, and photo frames.",
   instagramHandle: "@soul.made69",
   instagramUrl:
     "https://www.instagram.com/soul.made69?lqvp=MWFibm5oZHdianlpZQ==",
-  logoPath: "/brand/logo.svg",
+  logoPath: "/brand/logo.png",
 } as const;
 
 /**
@@ -80,6 +80,6 @@ export const CONFIRMED_CATEGORIES = [
 export const TESTIMONIAL_SCREENSHOTS = [
   {
     src: "/testimonials/whatsapp-feedback-1.webp",
-    alt: "Customer WhatsApp feedback collage for soulmate handcrafted gifts",
+    alt: "Customer WhatsApp feedback collage for soulmade handcrafted gifts",
   },
 ] as const;

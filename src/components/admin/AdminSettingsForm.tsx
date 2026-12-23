@@ -174,7 +174,7 @@ export function AdminSettingsForm({ settings }: { settings: PublicSiteSettings }
             id="st-upi-name"
             name="upiPayeeName"
             label="UPI payee name"
-            placeholder="soulmate handcrafted gifts"
+            placeholder="soulmade handcrafted gifts"
             defaultValue={settings.upiPayeeName ?? ""}
           />
         </div>

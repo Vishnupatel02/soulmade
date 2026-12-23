@@ -29,7 +29,7 @@ export default async function AdminProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="type-h1 text-ink">Products</h1>
         <Link
           href="/admin/products/new"
@@ -39,14 +39,52 @@ export default async function AdminProductsPage() {
         </Link>
       </div>
 
-      <div className="overflow-x-auto border border-cotton-200 bg-cotton-50">
+      {/* Mobile stacked cards */}
+      <div className="space-y-3 md:hidden">
+        {rows.length === 0 ? (
+          <p className="border border-dashed border-cotton-200 bg-cotton-100 p-5 text-[0.9375rem] text-ink-soft">
+            No products yet. Tap Add product above.
+          </p>
+        ) : (
+          rows.map((p) => (
+            <Link
+              key={p.id}
+              href={`/admin/products/${p.id}`}
+              className="block space-y-2 border border-cotton-200 bg-cotton-100 p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-bold text-indigo-vat">{p.name}</p>
+                <StatusPill
+                  label={p.status === "published" ? "Published" : "Draft"}
+                  tone={p.status === "published" ? "success" : "neutral"}
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
+                <span className="text-ink-soft">{p.categoryName}</span>
+                <Price paise={p.pricePaise} className="font-bold text-ink" />
+              </div>
+              <p className="text-[0.8125rem] text-ink-soft">
+                Meesho:{" "}
+                {p.meeshoEnabled && p.meeshoStatus === "listed" && p.meeshoUrl
+                  ? "Buy enabled"
+                  : p.meeshoStatus === "not_listed"
+                    ? "Not listed"
+                    : `${p.meeshoStatus} (hidden)`}
+              </p>
+            </Link>
+          ))
+        )}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto border border-cotton-200 bg-cotton-50 md:block">
         <table className="w-full text-left text-[0.875rem]">
           <thead className="border-b border-cotton-200 bg-cotton-100">
             <tr>
               <th className="px-4 py-3 font-bold">Product</th>
               <th className="px-4 py-3 font-bold">Category</th>
               <th className="px-4 py-3 font-bold">Price</th>
-              <th className="px-4 py-3 font-bold">Stock</th>
+              <th className="px-4 py-3 font-bold">Availability</th>
               <th className="px-4 py-3 font-bold">Status</th>
               <th className="px-4 py-3 font-bold">Meesho</th>
             </tr>
@@ -55,7 +93,7 @@ export default async function AdminProductsPage() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-ink-soft">
-                  No products yet. Add your first crochet product above.
+                  No products yet. Add your first product above.
                 </td>
               </tr>
             ) : (
@@ -73,10 +111,8 @@ export default async function AdminProductsPage() {
                   <td className="px-4 py-3">
                     <Price paise={p.pricePaise} />
                   </td>
-                  <td className="tabular-nums px-4 py-3">
-                    {p.availability === "made_to_order"
-                      ? "Made to order"
-                      : p.stockQuantity}
+                  <td className="px-4 py-3 text-ink-soft">
+                    {p.availability.replaceAll("_", " ")}
                   </td>
                   <td className="px-4 py-3">
                     <StatusPill

@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
+import QRCode from "qrcode";
 import { getDb } from "@/db/client";
 import { orders } from "@/db/schema";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
-import {
-  buildUpiPaymentUri,
-  UPI_APP_OPTIONS,
-  type UpiAppId,
-} from "@/lib/payments/upi";
+import { buildUpiPaymentUri, type UpiAppId } from "@/lib/payments/upi";
+import { isMobileUserAgent } from "@/lib/device";
+import { formatPaise } from "@/lib/money";
 import { Price } from "@/components/ui/Price";
+import { StatusPill } from "@/components/ui/StatusPill";
 import { LinkButton } from "@/components/ui/Button";
 import { CopyOrderButton } from "@/components/storefront/CopyOrderButton";
 import { UpiPaymentPanel } from "@/components/storefront/UpiPaymentPanel";
 import { StitchDivider } from "@/components/ui/StitchDivider";
+import {
+  ORDER_STATUS_LABELS,
+  type OrderStatus,
+} from "@/modules/orders/state";
 
-export const metadata: Metadata = { title: "Order confirmation" };
+export const metadata: Metadata = { title: "Order status" };
 
 export default async function OrderConfirmationPage({
   params,
@@ -22,11 +27,18 @@ export default async function OrderConfirmationPage({
   params: Promise<{ orderNumber: string }>;
 }) {
   const { orderNumber } = await params;
-  const settings = await getPublicSiteSettings();
+  const [settings, hdrs] = await Promise.all([
+    getPublicSiteSettings(),
+    headers(),
+  ]);
+  const initialIsMobile =
+    hdrs.get("sec-ch-ua-mobile") === "?1" ||
+    isMobileUserAgent(hdrs.get("user-agent"));
 
   let order: {
     orderNumber: string;
     totalPaise: number;
+    status: string;
     paymentMethod: string;
     paymentStatus: string;
     upiApp: string | null;
@@ -40,6 +52,7 @@ export default async function OrderConfirmationPage({
         .select({
           orderNumber: orders.orderNumber,
           totalPaise: orders.totalPaise,
+          status: orders.status,
           paymentMethod: orders.paymentMethod,
           paymentStatus: orders.paymentStatus,
           upiApp: orders.upiApp,
@@ -54,13 +67,11 @@ export default async function OrderConfirmationPage({
     }
   }
 
-  const appId = (order?.upiApp ?? "any") as UpiAppId;
-  const appLabel =
-    UPI_APP_OPTIONS.find((a) => a.id === appId)?.label ?? "UPI app";
+  const appId = (order?.upiApp ?? "gpay") as UpiAppId;
   const payeeName =
     settings.upiPayeeName?.trim() ||
     settings.storeName?.trim() ||
-    "soulmate handcrafted gifts";
+    "soulmade handcrafted gifts";
 
   const upiUri =
     order && settings.upiId
@@ -73,25 +84,74 @@ export default async function OrderConfirmationPage({
         })
       : null;
 
-  const genericUpiUri =
-    order && settings.upiId
-      ? buildUpiPaymentUri({
-          upiId: settings.upiId,
-          payeeName,
-          amountPaise: order.totalPaise,
-          orderNumber: order.orderNumber,
-          app: "any",
+  // Generated 100% locally on our server (never sends payment info to third-party QR APIs)
+  const qrDataUrl =
+    order?.paymentMethod === "upi_manual" &&
+    order.paymentStatus !== "paid" &&
+    upiUri
+      ? await QRCode.toDataURL(upiUri, {
+          width: 260,
+          margin: 2,
+          errorCorrectionLevel: "M",
+          color: { dark: "#1e2a26", light: "#f3efe4" },
         })
       : null;
 
+  const isPaid = order?.paymentStatus === "paid";
+  const isFulfilling =
+    order?.status === "processing" ||
+    order?.status === "packed" ||
+    order?.status === "shipped" ||
+    order?.status === "delivered";
+
   return (
     <div className="site-container py-16 md:py-24">
-      <div className="max-w-[68ch] space-y-6 border border-cotton-200 bg-cotton-100 p-6 md:p-8">
-        <h1 className="type-h1 text-ink">Order received</h1>
-        <p className="text-ink-soft">
-          Save your order number below. You can use it together with your phone
-          number or email on the tracking page to check status updates.
-        </p>
+      <div className="max-w-[70ch] space-y-6 border border-cotton-200 bg-cotton-100 p-6 md:p-8">
+        <div className="space-y-2">
+          <h1 className="type-h1 text-ink">
+            {isPaid
+              ? "Order placed and payment verified"
+              : order?.paymentMethod === "cod"
+                ? "Order placed (Cash on Delivery)"
+                : "Order placed — awaiting payment"}
+          </h1>
+          <p className="text-ink-soft">
+            Save your order number below to track payment verification and
+            fulfillment updates.
+          </p>
+        </div>
+
+        {order && (
+          <ol className="grid grid-cols-1 gap-3 text-[0.875rem] sm:grid-cols-3">
+            <li className="space-y-1 border border-pistachio/40 bg-cotton-50 p-3">
+              <p className="font-bold text-ink">1. Order placed</p>
+              <StatusPill label="Saved" tone="success" />
+            </li>
+            <li className="space-y-1 border border-cotton-200 bg-cotton-50 p-3">
+              <p className="font-bold text-ink">2. Payment</p>
+              <StatusPill
+                label={
+                  isPaid
+                    ? "Verified"
+                    : order.paymentMethod === "cod"
+                      ? "Unpaid (COD)"
+                      : "Awaiting verification"
+                }
+                tone={isPaid ? "success" : "warn"}
+              />
+            </li>
+            <li className="space-y-1 border border-cotton-200 bg-cotton-50 p-3">
+              <p className="font-bold text-ink">3. Fulfillment</p>
+              <StatusPill
+                label={
+                  ORDER_STATUS_LABELS[order.status as OrderStatus] ??
+                  order.status
+                }
+                tone={isFulfilling ? "indigo" : "neutral"}
+              />
+            </li>
+          </ol>
+        )}
 
         <div className="flex flex-wrap items-end justify-between gap-4 border border-dashed border-cotton-200 bg-cotton-50 p-4">
           <div>
@@ -116,10 +176,12 @@ export default async function OrderConfirmationPage({
         {order?.paymentMethod === "upi_manual" && (
           <UpiPaymentPanel
             orderNumber={order.orderNumber}
+            amountFormatted={formatPaise(order.totalPaise)}
             upiId={settings.upiId}
             upiUri={upiUri}
-            genericUpiUri={genericUpiUri}
-            upiAppLabel={appLabel}
+            qrDataUrl={qrDataUrl}
+            initialIsMobile={initialIsMobile}
+            initialUpiApp={appId}
             existingReference={order.upiReference}
             paymentStatus={order.paymentStatus}
           />
@@ -127,9 +189,9 @@ export default async function OrderConfirmationPage({
 
         {order?.paymentMethod === "cod" && (
           <div className="border border-cotton-200 bg-cotton-50 p-4 text-[0.9375rem] text-ink">
-            <strong>Cash on Delivery selected.</strong> Payment status is{" "}
-            <strong className="text-ink">unpaid / pending</strong> until
-            collected on delivery. No online payment is required.
+            <strong>Cash on Delivery selected.</strong> Payment status remains{" "}
+            <strong>unpaid</strong> until collected on delivery. No online
+            payment is required.
           </div>
         )}
 
@@ -143,8 +205,9 @@ export default async function OrderConfirmationPage({
         <StitchDivider />
 
         <p className="text-[0.875rem] text-ink-soft">
-          Orders are confirmed once reviewed by the seller. Payment is never
-          marked complete automatically.
+          Payment is never marked complete automatically. The shop owner
+          verifies received UPI payments and COD collection manually from the
+          admin panel.
         </p>
       </div>
     </div>

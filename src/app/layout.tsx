@@ -1,7 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Atkinson_Hyperlegible } from "next/font/google";
 import { SITE_CONFIG } from "@/lib/site";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#2c4058",
+};
 
 const fraunces = Fraunces({
   subsets: ["latin"],

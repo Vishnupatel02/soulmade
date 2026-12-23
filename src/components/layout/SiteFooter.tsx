@@ -22,7 +22,7 @@ export function SiteFooter({
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <BrandLogo className="h-9 w-9 shrink-0 object-contain" />
+              <BrandLogo className="h-9 w-auto max-w-[140px] shrink-0 object-contain" />
               <div className="leading-tight">
                 <p className="font-display text-[1.4rem] font-semibold">
                   {displayName}

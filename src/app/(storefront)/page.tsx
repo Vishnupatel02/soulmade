@@ -26,16 +26,16 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* 1. Full-width editorial hero with subtle logo watermark */}
+      {/* 1. Full-width editorial hero with large transparent logo watermark behind content */}
       <section className="relative overflow-hidden bg-cotton-50">
-        {/* Controlled-transparency brand watermark (never blocks interaction) */}
+        {/* Subtle large brand watermark behind heading and description */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center md:justify-end md:pr-16"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
           <BrandLogo
             decorative
-            className="h-[320px] w-[320px] object-contain opacity-[0.08] sm:h-[420px] sm:w-[420px] lg:h-[520px] lg:w-[520px]"
+            className="h-auto w-[min(92vw,520px)] object-contain opacity-[0.06] sm:w-[min(80vw,640px)] lg:w-[min(65vw,820px)]"
           />
         </div>
 

@@ -21,7 +21,49 @@ export default async function AdminOrdersPage() {
   return (
     <div className="space-y-6">
       <h1 className="type-h1 text-ink">Orders</h1>
-      <div className="overflow-x-auto border border-cotton-200 bg-cotton-50">
+
+      {/* Mobile stacked cards */}
+      <div className="space-y-3 md:hidden">
+        {rows.length === 0 ? (
+          <p className="border border-dashed border-cotton-200 bg-cotton-100 p-5 text-[0.9375rem] text-ink-soft">
+            No orders yet.
+          </p>
+        ) : (
+          rows.map((order) => (
+            <Link
+              key={order.id}
+              href={`/admin/orders/${order.id}`}
+              className="block space-y-2 border border-cotton-200 bg-cotton-100 p-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="tabular-nums font-bold text-indigo-vat">
+                  {order.orderNumber}
+                </p>
+                <StatusPill
+                  label={
+                    ORDER_STATUS_LABELS[order.status as OrderStatus] ??
+                    order.status
+                  }
+                  tone={
+                    ORDER_STATUS_TONES[order.status as OrderStatus] ??
+                    "neutral"
+                  }
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
+                <span>{order.contactName}</span>
+                <Price paise={order.totalPaise} className="font-bold text-ink" />
+              </div>
+              <p className="text-[0.8125rem] text-ink-soft">
+                {order.contactPhone} · {order.paymentMethod} ({order.paymentStatus})
+              </p>
+            </Link>
+          ))
+        )}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden overflow-x-auto border border-cotton-200 bg-cotton-50 md:block">
         <table className="w-full text-left text-[0.875rem]">
           <thead className="border-b border-cotton-200 bg-cotton-100">
             <tr>

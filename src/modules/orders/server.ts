@@ -21,7 +21,11 @@ import { generateReference } from "@/lib/security";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
 import { clearCartAfterOrder, getCart } from "@/modules/cart/server";
-import { enqueueNotification } from "@/lib/notifications";
+import {
+  enqueueNotification,
+  formatOwnerOrderEmail,
+  sendWhatsAppOrderAlertIfConfigured,
+} from "@/lib/notifications";
 import { getEnv } from "@/lib/env";
 
 export interface CheckoutResult {
@@ -268,22 +272,52 @@ export async function placeOrderAction(
     await clearCartAfterOrder();
 
     const env = getEnv();
-    await enqueueNotification({
-      type: "order_received_owner",
-      toEmail: settings.contactEmail ?? env.ORDER_NOTIFICATION_EMAIL,
-      subject: `New order ${orderNumber}`,
-      text: `New order ${orderNumber} placed by ${input.contactName} (${input.contactPhone}). Method: ${input.paymentMethod}. Total: INR ${(totalPaise / 100).toFixed(2)}.`,
-      payload: { orderNumber, totalPaise },
-    });
-    if (input.contactEmail) {
-      await enqueueNotification({
-        type: "order_received_customer",
-        toEmail: input.contactEmail,
-        subject: `Order received: ${orderNumber}`,
-        text: `Thank you for your order ${orderNumber}. Total: INR ${(totalPaise / 100).toFixed(2)}. Current status: ${initialStatus}.`,
+    const ownerNotificationData = {
+      orderNumber,
+      customerName: input.contactName,
+      customerPhone: input.contactPhone,
+      customerEmail: input.contactEmail,
+      shippingAddress,
+      items: verifiedLines.map((l) => ({
+        productName: l.productName,
+        quantity: l.quantity,
+        unitPricePaise: l.unitPricePaise,
+        lineTotalPaise: l.lineTotalPaise,
+      })),
+      totalPaise,
+      paymentMethod: input.paymentMethod,
+      paymentStatus: "unpaid",
+      orderNote: input.orderNote,
+    };
+    const ownerEmail = formatOwnerOrderEmail(ownerNotificationData);
+
+    await Promise.all([
+      enqueueNotification({
+        type: "order_received_owner",
+        toEmail: settings.contactEmail ?? env.ORDER_NOTIFICATION_EMAIL,
+        subject: ownerEmail.subject,
+        text: ownerEmail.text,
         payload: { orderNumber, totalPaise },
-      });
-    }
+        dedupeOrderNumber: orderNumber,
+      }),
+      sendWhatsAppOrderAlertIfConfigured({
+        toPhone: settings.whatsappNumber,
+        data: ownerNotificationData,
+      }),
+      input.contactEmail
+        ? enqueueNotification({
+            type: "order_received_customer",
+            toEmail: input.contactEmail,
+            subject: `Order placed: ${orderNumber}`,
+            text:
+              input.paymentMethod === "cod"
+                ? `Your order ${orderNumber} has been placed (Cash on Delivery, unpaid until collected). Total: INR ${(totalPaise / 100).toFixed(2)}.`
+                : `Your order ${orderNumber} has been placed and is awaiting UPI payment verification. Total: INR ${(totalPaise / 100).toFixed(2)}.`,
+            payload: { orderNumber, totalPaise },
+            dedupeOrderNumber: orderNumber,
+          })
+        : Promise.resolve(),
+    ]);
 
     return {
       ok: true,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SITE_CONFIG } from "@/lib/site";
 
 /**
- * Reusable brand logo loaded from `public/brand/logo.svg`.
+ * Reusable brand logo loaded from `public/brand/logo.png`.
  * Gracefully hides itself if the owner has not placed the logo file yet
  * (never renders a broken image icon or invented placeholder logo).
  */

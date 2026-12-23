@@ -28,42 +28,43 @@ export default async function AdminEditProductPage({
     .limit(1);
   if (!product) notFound();
 
-  const catRows = await db
-    .select({ id: categories.id, name: categories.name })
-    .from(categories)
-    .where(isNull(categories.archivedAt))
-    .orderBy(asc(categories.sortOrder), asc(categories.name));
-
-  const imagesRaw = await db
-    .select()
-    .from(productImages)
-    .where(eq(productImages.productId, product.id))
-    .orderBy(asc(productImages.sortOrder));
-
-  const optionsRaw = await db
-    .select()
-    .from(productOptions)
-    .where(eq(productOptions.productId, product.id))
-    .orderBy(asc(productOptions.sortOrder));
-
-  const options = [];
-  for (const opt of optionsRaw) {
-    const vals = await db
+  const [catRows, imagesRaw, optionsRaw] = await Promise.all([
+    db
+      .select({ id: categories.id, name: categories.name })
+      .from(categories)
+      .where(isNull(categories.archivedAt))
+      .orderBy(asc(categories.sortOrder), asc(categories.name)),
+    db
       .select()
-      .from(productOptionValues)
-      .where(eq(productOptionValues.optionId, opt.id))
-      .orderBy(asc(productOptionValues.sortOrder));
-    options.push({
-      id: opt.id,
-      name: opt.name,
-      inputType: opt.inputType,
-      values: vals.map((v) => ({
-        id: v.id,
-        label: v.label,
-        priceDeltaPaise: v.priceDeltaPaise,
-      })),
-    });
-  }
+      .from(productImages)
+      .where(eq(productImages.productId, product.id))
+      .orderBy(asc(productImages.sortOrder)),
+    db
+      .select()
+      .from(productOptions)
+      .where(eq(productOptions.productId, product.id))
+      .orderBy(asc(productOptions.sortOrder)),
+  ]);
+
+  const options = await Promise.all(
+    optionsRaw.map(async (opt) => {
+      const vals = await db
+        .select()
+        .from(productOptionValues)
+        .where(eq(productOptionValues.optionId, opt.id))
+        .orderBy(asc(productOptionValues.sortOrder));
+      return {
+        id: opt.id,
+        name: opt.name,
+        inputType: opt.inputType,
+        values: vals.map((v) => ({
+          id: v.id,
+          label: v.label,
+          priceDeltaPaise: v.priceDeltaPaise,
+        })),
+      };
+    })
+  );
 
   return (
     <div className="space-y-8">

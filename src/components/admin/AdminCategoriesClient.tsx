@@ -26,15 +26,16 @@ export function AdminCategoriesClient({
 
   async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget;
     setSaving(true);
     setError(null);
-    const res = await createCategoryAction(new FormData(e.currentTarget));
+    const res = await createCategoryAction(new FormData(form));
     setSaving(false);
     if (!res.ok) {
       setError(res.error ?? "Could not create category.");
       return;
     }
-    e.currentTarget.reset();
+    form.reset();
     router.refresh();
   }
 

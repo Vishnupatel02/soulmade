@@ -64,7 +64,7 @@ export function SearchBar({
       </div>
       <button
         type="submit"
-        className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-[4px] bg-indigo-vat px-5 text-[0.875rem] font-bold text-cotton-50 hover:bg-indigo-vat-hover"
+        className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-[4px] bg-indigo-vat px-4 text-[0.875rem] font-bold text-cotton-50 hover:bg-indigo-vat-hover sm:px-5"
       >
         Search
       </button>

@@ -1,12 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { adminLoginAction } from "@/modules/admin/actions";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/FormFields";
 
 export function AdminLoginForm() {
   const [state, formAction, pending] = useActionState(adminLoginAction, null);
+
+  useEffect(() => {
+    if (state?.ok) {
+      window.location.assign("/admin");
+    }
+  }, [state]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -34,7 +40,12 @@ export function AdminLoginForm() {
         required
         autoComplete="current-password"
       />
-      <Button type="submit" variant="primary" isLoading={pending} className="w-full">
+      <Button
+        type="submit"
+        variant="primary"
+        isLoading={pending || Boolean(state?.ok)}
+        className="w-full"
+      >
         Sign in
       </Button>
     </form>

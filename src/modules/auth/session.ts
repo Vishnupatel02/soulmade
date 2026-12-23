@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { eq, and, gt } from "drizzle-orm";
 import { getDb } from "@/db/client";
@@ -42,7 +43,11 @@ export async function recordAuditLog(params: {
   }
 }
 
-export async function getAdminSession(): Promise<AdminSessionUser | null> {
+/**
+ * Request-scoped deduplicated admin session lookup (React.cache).
+ * Never caches across different requests or users.
+ */
+export const getAdminSession = cache(async (): Promise<AdminSessionUser | null> => {
   if (!process.env.DATABASE_URL) return null;
   try {
     const cookieStore = await cookies();
@@ -71,7 +76,7 @@ export async function getAdminSession(): Promise<AdminSessionUser | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function requireAdmin(): Promise<AdminSessionUser> {
   const session = await getAdminSession();

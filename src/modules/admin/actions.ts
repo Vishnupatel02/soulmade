@@ -45,9 +45,9 @@ import { deleteFromSupabaseStorage } from "@/lib/storage/supabase";
 /* -------------------------------------------------------------------------- */
 
 export async function adminLoginAction(
-  _prevState: { error?: string } | null,
+  _prevState: { ok?: boolean; error?: string } | null,
   formData: FormData
-): Promise<{ error?: string }> {
+): Promise<{ ok?: boolean; error?: string }> {
   const hdrs = await headers();
   const ip = getClientIpFromHeaders(hdrs);
   const limit = checkRateLimit(`admin_login:${ip}`, 10, 15 * 60 * 1000);
@@ -69,7 +69,7 @@ export async function adminLoginAction(
   if (!res.ok) {
     return { error: res.error };
   }
-  redirect("/admin");
+  return { ok: true };
 }
 
 export async function adminLogoutAction(): Promise<void> {
@@ -199,30 +199,33 @@ export async function updateProductAction(
 
   try {
     const db = getDb();
+    const updatePayload: Partial<typeof products.$inferInsert> = {
+      name: d.name,
+      slug,
+      categoryId: d.categoryId,
+      shortDescription: d.shortDescription,
+      tags: d.tags,
+      pricePaise,
+      compareAtPricePaise,
+      availability: d.availability,
+      isCustomisable: d.isCustomisable,
+      isFeatured: d.isFeatured,
+      meeshoUrl: d.meeshoUrl,
+      meeshoEnabled: d.meeshoEnabled,
+      meeshoStatus: d.meeshoStatus,
+      status: d.status,
+      updatedAt: new Date(),
+    };
+    // Preserve existing DB columns when omitted from the simplified product form
+    if (formData.has("description")) updatePayload.description = d.description;
+    if (formData.has("materials")) updatePayload.materials = d.materials;
+    if (formData.has("stockQuantity")) updatePayload.stockQuantity = d.stockQuantity;
+    if (formData.has("leadTimeDays")) updatePayload.leadTimeDays = d.leadTimeDays;
+    if (formData.has("maxPerOrder")) updatePayload.maxPerOrder = d.maxPerOrder;
+
     await db
       .update(products)
-      .set({
-        name: d.name,
-        slug,
-        categoryId: d.categoryId,
-        shortDescription: d.shortDescription,
-        description: d.description,
-        materials: d.materials,
-        tags: d.tags,
-        pricePaise,
-        compareAtPricePaise,
-        availability: d.availability,
-        stockQuantity: d.stockQuantity,
-        leadTimeDays: d.leadTimeDays,
-        maxPerOrder: d.maxPerOrder,
-        isCustomisable: d.isCustomisable,
-        isFeatured: d.isFeatured,
-        meeshoUrl: d.meeshoUrl,
-        meeshoEnabled: d.meeshoEnabled,
-        meeshoStatus: d.meeshoStatus,
-        status: d.status,
-        updatedAt: new Date(),
-      })
+      .set(updatePayload)
       .where(eq(products.id, productId));
 
     await recordAuditLog({

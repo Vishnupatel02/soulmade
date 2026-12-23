@@ -1,5 +1,8 @@
 /**
  * UPI payment intent helpers (zero external payment gateway required).
+ * Uses the standard `upi://pay` URI so Android opens the installed UPI app chooser
+ * (Google Pay, PhonePe, Paytm, BHIM, etc.) reliably without brittle app-specific schemes.
+ *
  * SECURITY: Opening a UPI app NEVER proves payment. Orders must remain
  * awaiting confirmation until verified by the owner in /admin/orders.
  */
@@ -32,7 +35,8 @@ export function isValidUpiReference(ref: string): boolean {
 }
 
 /**
- * Builds a standard UPI payment intent URI using exact server-side integer paise.
+ * Builds a standard RFC-compliant UPI payment intent URI (`upi://pay?...`)
+ * using exact server-calculated integer paise in INR.
  */
 export function buildUpiPaymentUri(params: {
   upiId: string;
@@ -49,16 +53,14 @@ export function buildUpiPaymentUri(params: {
   const amount = (params.amountPaise / 100).toFixed(2);
   const query = new URLSearchParams({
     pa: params.upiId.trim(),
-    pn: params.payeeName.trim() || "soulmate handcrafted gifts",
+    pn: params.payeeName.trim() || "soulmade handcrafted gifts",
     tr: params.orderNumber.trim(),
     tn: `Order ${params.orderNumber.trim()}`,
     am: amount,
     cu: "INR",
   });
 
-  // Android / mobile deep-link schemes where supported, fallback to standard upi://pay
-  if (params.app === "phonepe") return `phonepe://pay?${query.toString()}`;
-  if (params.app === "paytm") return `paytmmp://pay?${query.toString()}`;
-  if (params.app === "gpay") return `tez://upi/pay?${query.toString()}`;
+  // Always use the standard `upi://pay` scheme so the OS UPI chooser works
+  // across Google Pay, PhonePe, Paytm, BHIM, and all other UPI apps.
   return `upi://pay?${query.toString()}`;
 }

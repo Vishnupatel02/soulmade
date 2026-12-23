@@ -11,6 +11,13 @@ import {
   deleteProductOptionAction,
 } from "@/modules/admin/actions";
 
+interface PendingPreview {
+  name: string;
+  previewUrl: string;
+  status: "uploading" | "done" | "error";
+  error?: string;
+}
+
 export function ProductMediaAndOptions({
   productId,
   images,
@@ -29,44 +36,108 @@ export function ProductMediaAndOptions({
   const [altText, setAltText] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [pendingPreviews, setPendingPreviews] = useState<PendingPreview[]>([]);
 
   const [optName, setOptName] = useState("");
   const [optValues, setOptValues] = useState("");
   const [optError, setOptError] = useState<string | null>(null);
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const fileInput = e.currentTarget;
+    const files = Array.from(fileInput.files ?? []);
+    if (files.length === 0) return;
+
     setUploading(true);
     setUploadError(null);
+    setUploadStatus(`Uploading ${files.length} image(s)...`);
 
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/admin/upload", { method: "POST", body: form });
-      const data = (await res.json()) as { ok?: boolean; imageRef?: string; error?: string };
-      if (!res.ok || !data.imageRef) {
-        setUploadError(data.error ?? "Upload failed.");
-        setUploading(false);
-        return;
+    const previews: PendingPreview[] = files.map((file) => ({
+      name: file.name,
+      previewUrl: URL.createObjectURL(file),
+      status: "uploading",
+    }));
+    setPendingPreviews(previews);
+
+    let successCount = 0;
+
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
+      setUploadStatus(`Uploading image ${i + 1} of ${files.length}: ${file.name}`);
+
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          body: form,
+        });
+        const data = (await res.json()) as {
+          ok?: boolean;
+          imageRef?: string;
+          error?: string;
+        };
+
+        if (!res.ok || !data.imageRef) {
+          const msg = data.error ?? "Upload failed.";
+          setUploadError(msg);
+          setPendingPreviews((prev) =>
+            prev.map((p, idx) =>
+              idx === i ? { ...p, status: "error", error: msg } : p
+            )
+          );
+          continue;
+        }
+
+        const addRes = await addProductImageAction({
+          productId,
+          imageRef: data.imageRef,
+          altText: altText.trim() || file.name.replace(/\.[^.]+$/, ""),
+        });
+
+        if (!addRes.ok) {
+          const msg = addRes.error ?? "Could not save image record.";
+          setUploadError(msg);
+          setPendingPreviews((prev) =>
+            prev.map((p, idx) =>
+              idx === i ? { ...p, status: "error", error: msg } : p
+            )
+          );
+          continue;
+        }
+
+        successCount += 1;
+        setPendingPreviews((prev) =>
+          prev.map((p, idx) => (idx === i ? { ...p, status: "done" } : p))
+        );
+      } catch {
+        setUploadError("Upload error. Please check file type and size.");
+        setPendingPreviews((prev) =>
+          prev.map((p, idx) =>
+            idx === i
+              ? { ...p, status: "error", error: "Upload error." }
+              : p
+          )
+        );
       }
-      const addRes = await addProductImageAction({
-        productId,
-        imageRef: data.imageRef,
-        altText: altText || file.name.replace(/\.[^.]+$/, ""),
-      });
-      if (!addRes.ok) {
-        setUploadError(addRes.error ?? "Could not save image record.");
-      } else {
-        setAltText("");
-        router.refresh();
-      }
-    } catch {
-      setUploadError("Upload error. Please check file type and size.");
-    } finally {
-      setUploading(false);
-      e.target.value = "";
     }
+
+    setUploading(false);
+    fileInput.value = "";
+
+    if (successCount > 0) {
+      setAltText("");
+      setUploadStatus(`Uploaded ${successCount} of ${files.length} image(s).`);
+      router.refresh();
+    } else {
+      setUploadStatus(null);
+    }
+
+    // Revoke local object URLs after a short delay
+    setTimeout(() => {
+      previews.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      setPendingPreviews([]);
+    }, 2500);
   }
 
   async function handleAddOption(e: React.FormEvent) {
@@ -91,12 +162,50 @@ export function ProductMediaAndOptions({
     <div className="space-y-8">
       {/* Images */}
       <section className="space-y-4 border border-cotton-200 bg-cotton-100 p-6">
-        <h2 className="type-h3 text-ink">Product photographs</h2>
-        <p className="text-[0.875rem] text-ink-soft">
-          Allowed formats: JPG, PNG, WebP (max 8 MB, no SVG). Uses Supabase
-          Storage when configured, Cloudinary as fallback, or local{" "}
-          <code>public/uploads/</code> in development.
-        </p>
+        <div className="space-y-1">
+          <h2 className="type-h3 text-ink">Product photographs</h2>
+          <p className="text-[0.875rem] text-ink-soft">
+            Allowed formats: JPG, PNG, WebP (max 8 MB per image, no SVG).
+          </p>
+        </div>
+
+        <TextField
+          id="img-alt"
+          label="Alt text description (optional, for accessibility)"
+          placeholder="Peach crochet tulip bouquet wrapped in kraft paper"
+          value={altText}
+          onChange={(e) => setAltText(e.target.value)}
+        />
+
+        {/* Entire interactive upload zone is a keyboard-accessible label */}
+        <label
+          htmlFor="img-file"
+          className={`flex min-h-[116px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[4px] border-2 border-dashed border-indigo-vat/50 bg-cotton-50 px-6 py-6 text-center transition-colors hover:border-indigo-vat hover:bg-cotton-200/35 active:bg-cotton-200/60 focus-within:outline-2 focus-within:outline-marigold focus-within:outline-offset-2 ${
+            uploading ? "cursor-wait opacity-70" : ""
+          }`}
+        >
+          <input
+            id="img-file"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            disabled={uploading}
+            onChange={handleFileUpload}
+            className="sr-only"
+          />
+          <span className="inline-flex min-h-[40px] items-center justify-center rounded-[4px] bg-indigo-vat px-5 text-[0.875rem] font-bold text-cotton-50">
+            {uploading ? "Uploading..." : "Choose product images"}
+          </span>
+          <span className="text-[0.8125rem] text-ink-soft">
+            Click anywhere in this area or press Enter to browse files
+          </span>
+        </label>
+
+        {uploadStatus && (
+          <p role="status" className="text-[0.875rem] font-bold text-indigo-vat">
+            {uploadStatus}
+          </p>
+        )}
 
         {uploadError && (
           <p role="alert" className="text-[0.875rem] text-madder">
@@ -104,32 +213,37 @@ export function ProductMediaAndOptions({
           </p>
         )}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
-          <TextField
-            id="img-alt"
-            label="Alt text description (for accessibility)"
-            placeholder="Peach crochet tulip bouquet wrapped in kraft paper"
-            value={altText}
-            onChange={(e) => setAltText(e.target.value)}
-          />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="img-file" className="text-[0.8125rem] font-bold text-ink">
-              Upload image
-            </label>
-            <input
-              id="img-file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={uploading}
-              onChange={handleFileUpload}
-              className="min-h-[44px] rounded-[2px] border border-cotton-200 bg-cotton-50 p-2 text-[0.875rem]"
-            />
+        {pendingPreviews.length > 0 && (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {pendingPreviews.map((p, idx) => (
+              <div
+                key={`${p.name}-${idx}`}
+                className="space-y-1.5 border border-dashed border-indigo-vat/40 bg-cotton-50 p-2"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={p.previewUrl}
+                  alt={p.name}
+                  className="aspect-[4/5] w-full object-cover"
+                />
+                <p className="truncate text-[0.75rem] font-bold text-ink">
+                  {p.status === "uploading"
+                    ? "Uploading..."
+                    : p.status === "done"
+                      ? "Uploaded"
+                      : p.error ?? "Failed"}
+                </p>
+              </div>
+            ))}
           </div>
-        </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {images.map((img) => (
-            <div key={img.id} className="space-y-2 border border-cotton-200 bg-cotton-50 p-2">
+            <div
+              key={img.id}
+              className="space-y-2 border border-cotton-200 bg-cotton-50 p-2"
+            >
               {img.url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -138,7 +252,9 @@ export function ProductMediaAndOptions({
                   className="aspect-[4/5] w-full object-cover"
                 />
               )}
-              <p className="truncate text-[0.75rem] text-ink-soft">{img.altText}</p>
+              <p className="truncate text-[0.75rem] text-ink-soft">
+                {img.altText}
+              </p>
               <button
                 type="button"
                 onClick={async () => {
@@ -169,7 +285,10 @@ export function ProductMediaAndOptions({
           </p>
         )}
 
-        <form onSubmit={handleAddOption} className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-end">
+        <form
+          onSubmit={handleAddOption}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-end"
+        >
           <div className="sm:col-span-4">
             <TextField
               id="opt-name"
@@ -198,7 +317,10 @@ export function ProductMediaAndOptions({
         {options.length > 0 && (
           <ul className="divide-y divide-cotton-200 border border-cotton-200 bg-cotton-50">
             {options.map((opt) => (
-              <li key={opt.id} className="flex flex-wrap items-center justify-between gap-3 p-3 text-[0.875rem]">
+              <li
+                key={opt.id}
+                className="flex flex-wrap items-center justify-between gap-3 p-3 text-[0.875rem]"
+              >
                 <div>
                   <strong className="text-ink">{opt.name}:</strong>{" "}
                   <span className="text-ink-soft">

@@ -170,7 +170,7 @@ export function AddToCartForm({
         disabled={availability === "sold_out"}
         isLoading={loading}
         onClick={handleAdd}
-        className="w-full sm:w-auto"
+        className="min-h-[48px] w-full text-[0.9375rem] sm:w-auto"
       >
         {availability === "sold_out" ? "Sold out" : "Add to cart"}
       </Button>
