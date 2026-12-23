@@ -1,0 +1,655 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { eq, sql } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import {
+  categories,
+  customRequests,
+  orders,
+  orderStatusHistory,
+  productEnquiries,
+  productImages,
+  productOptions,
+  productOptionValues,
+  products,
+  siteSettings,
+} from "@/db/schema";
+import {
+  adminCategorySchema,
+  adminLoginSchema,
+  adminProductSchema,
+  isSafeHttpsUrl,
+  siteSettingsSchema,
+} from "@/lib/validation";
+import { rupeesToPaise } from "@/lib/money";
+import { slugify } from "@/lib/slug";
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import {
+  authenticateAdmin,
+  logoutAdmin,
+  recordAuditLog,
+  requireAdmin,
+} from "@/modules/auth/session";
+import {
+  canTransitionOrderStatus,
+  type OrderStatus,
+} from "@/modules/orders/state";
+import { enqueueNotification } from "@/lib/notifications";
+
+/* -------------------------------------------------------------------------- */
+/*  Auth                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export async function adminLoginAction(
+  _prevState: { error?: string } | null,
+  formData: FormData
+): Promise<{ error?: string }> {
+  const hdrs = await headers();
+  const ip = getClientIpFromHeaders(hdrs);
+  const limit = checkRateLimit(`admin_login:${ip}`, 10, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    return {
+      error: `Too many login attempts. Please wait ${limit.retryAfterSeconds} seconds.`,
+    };
+  }
+
+  const parsed = adminLoginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Enter email and password." };
+  }
+
+  const res = await authenticateAdmin(parsed.data.email, parsed.data.password);
+  if (!res.ok) {
+    return { error: res.error };
+  }
+  redirect("/admin");
+}
+
+export async function adminLogoutAction(): Promise<void> {
+  await logoutAdmin();
+  redirect("/admin/login");
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Products                                                                  */
+/* -------------------------------------------------------------------------- */
+
+function parseProductForm(formData: FormData) {
+  return adminProductSchema.safeParse({
+    name: formData.get("name"),
+    slug: formData.get("slug") || undefined,
+    categoryId: formData.get("categoryId"),
+    shortDescription: formData.get("shortDescription") ?? "",
+    description: formData.get("description") ?? "",
+    materials: formData.get("materials") ?? "",
+    priceRupees: formData.get("priceRupees"),
+    compareAtPriceRupees: formData.get("compareAtPriceRupees") ?? "",
+    availability: formData.get("availability"),
+    stockQuantity: formData.get("stockQuantity") ?? 0,
+    leadTimeDays: formData.get("leadTimeDays") ?? "",
+    maxPerOrder: formData.get("maxPerOrder") ?? 10,
+    isCustomisable: formData.get("isCustomisable") === "on",
+    isFeatured: formData.get("isFeatured") === "on",
+    meeshoUrl: formData.get("meeshoUrl") ?? "",
+    status: formData.get("status") ?? "draft",
+  });
+}
+
+export async function createProductAction(
+  formData: FormData
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  const parsed = parseProductForm(formData);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid product data." };
+  }
+  const d = parsed.data;
+  const pricePaise = rupeesToPaise(d.priceRupees);
+  const compareAtPricePaise =
+    d.compareAtPriceRupees !== null ? rupeesToPaise(d.compareAtPriceRupees) : null;
+  if (compareAtPricePaise !== null && compareAtPricePaise <= pricePaise) {
+    return { ok: false, error: "Compare-at price must be higher than the selling price." };
+  }
+  const slug = slugify(d.slug || d.name);
+  if (!slug) return { ok: false, error: "Could not generate a valid URL slug." };
+
+  try {
+    const db = getDb();
+    const [created] = await db
+      .insert(products)
+      .values({
+        name: d.name,
+        slug,
+        categoryId: d.categoryId,
+        shortDescription: d.shortDescription,
+        description: d.description,
+        materials: d.materials,
+        pricePaise,
+        compareAtPricePaise,
+        availability: d.availability,
+        stockQuantity: d.stockQuantity,
+        leadTimeDays: d.leadTimeDays,
+        maxPerOrder: d.maxPerOrder,
+        isCustomisable: d.isCustomisable,
+        isFeatured: d.isFeatured,
+        meeshoUrl: d.meeshoUrl,
+        status: d.status,
+      })
+      .returning({ id: products.id });
+
+    await recordAuditLog({
+      adminUserId: admin.id,
+      action: "product.created",
+      entityType: "product",
+      entityId: created.id,
+      metadata: { name: d.name, status: d.status },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/admin/products");
+    return { ok: true, id: created.id };
+  } catch {
+    return { ok: false, error: "Could not create product. The slug may already exist." };
+  }
+}
+
+export async function updateProductAction(
+  productId: string,
+  formData: FormData
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  const parsed = parseProductForm(formData);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid product data." };
+  }
+  const d = parsed.data;
+  const pricePaise = rupeesToPaise(d.priceRupees);
+  const compareAtPricePaise =
+    d.compareAtPriceRupees !== null ? rupeesToPaise(d.compareAtPriceRupees) : null;
+  if (compareAtPricePaise !== null && compareAtPricePaise <= pricePaise) {
+    return { ok: false, error: "Compare-at price must be higher than the selling price." };
+  }
+  const slug = slugify(d.slug || d.name);
+
+  try {
+    const db = getDb();
+    await db
+      .update(products)
+      .set({
+        name: d.name,
+        slug,
+        categoryId: d.categoryId,
+        shortDescription: d.shortDescription,
+        description: d.description,
+        materials: d.materials,
+        pricePaise,
+        compareAtPricePaise,
+        availability: d.availability,
+        stockQuantity: d.stockQuantity,
+        leadTimeDays: d.leadTimeDays,
+        maxPerOrder: d.maxPerOrder,
+        isCustomisable: d.isCustomisable,
+        isFeatured: d.isFeatured,
+        meeshoUrl: d.meeshoUrl,
+        status: d.status,
+        updatedAt: new Date(),
+      })
+      .where(eq(products.id, productId));
+
+    await recordAuditLog({
+      adminUserId: admin.id,
+      action: "product.updated",
+      entityType: "product",
+      entityId: productId,
+      metadata: { name: d.name, status: d.status },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath(`/product/${slug}`);
+    revalidatePath("/admin/products");
+    revalidatePath(`/admin/products/${productId}`);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not update product. Check slug uniqueness." };
+  }
+}
+
+export async function archiveProductAction(productId: string): Promise<void> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  await db
+    .update(products)
+    .set({ archivedAt: new Date(), status: "draft", updatedAt: new Date() })
+    .where(eq(products.id, productId));
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "product.archived",
+    entityType: "product",
+    entityId: productId,
+  });
+  revalidatePath("/");
+  revalidatePath("/shop");
+  revalidatePath("/admin/products");
+}
+
+export async function deleteProductAction(
+  productId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  try {
+    await db.delete(products).where(eq(products.id, productId));
+    await recordAuditLog({
+      adminUserId: admin.id,
+      action: "product.deleted",
+      entityType: "product",
+      entityId: productId,
+    });
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/admin/products");
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      error: "This product is referenced by an existing order. Archive it instead.",
+    };
+  }
+}
+
+export async function addProductImageAction(params: {
+  productId: string;
+  imageRef: string;
+  altText: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  if (!params.imageRef.trim()) return { ok: false, error: "Image path is required." };
+  const db = getDb();
+  const existing = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(productImages)
+    .where(eq(productImages.productId, params.productId));
+  await db.insert(productImages).values({
+    productId: params.productId,
+    cloudinaryPublicId: params.imageRef.trim(),
+    altText: params.altText.trim(),
+    sortOrder: existing[0]?.count ?? 0,
+  });
+  revalidatePath(`/admin/products/${params.productId}`);
+  revalidatePath("/shop");
+  return { ok: true };
+}
+
+export async function deleteProductImageAction(
+  imageId: string,
+  productId: string
+): Promise<void> {
+  await requireAdmin();
+  const db = getDb();
+  await db.delete(productImages).where(eq(productImages.id, imageId));
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/shop");
+}
+
+export async function addProductOptionAction(params: {
+  productId: string;
+  name: string;
+  inputType: "radio" | "select";
+  valuesCsv: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  const name = params.name.trim();
+  const labels = params.valuesCsv
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!name || labels.length === 0) {
+    return { ok: false, error: "Provide an option name and at least one comma-separated value." };
+  }
+  const db = getDb();
+  const [opt] = await db
+    .insert(productOptions)
+    .values({
+      productId: params.productId,
+      name,
+      inputType: params.inputType,
+      isRequired: true,
+    })
+    .returning({ id: productOptions.id });
+
+  for (let i = 0; i < labels.length; i += 1) {
+    const raw = labels[i];
+    // Optional syntax: "Large (+150)" or "Rose pink"
+    const match = raw.match(/^(.*?)\s*\(\+(\d+(?:\.\d+)?)\)$/);
+    const label = match ? match[1].trim() : raw;
+    const priceDeltaPaise = match ? rupeesToPaise(Number(match[2])) : 0;
+    await db.insert(productOptionValues).values({
+      optionId: opt.id,
+      label,
+      priceDeltaPaise,
+      sortOrder: i,
+    });
+  }
+  revalidatePath(`/admin/products/${params.productId}`);
+  return { ok: true };
+}
+
+export async function deleteProductOptionAction(
+  optionId: string,
+  productId: string
+): Promise<void> {
+  await requireAdmin();
+  const db = getDb();
+  await db.delete(productOptions).where(eq(productOptions.id, optionId));
+  revalidatePath(`/admin/products/${productId}`);
+}
+
+export async function adjustStockAction(
+  productId: string,
+  newQuantity: number
+): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const qty = Math.max(0, Math.floor(newQuantity));
+  const db = getDb();
+  await db
+    .update(products)
+    .set({
+      stockQuantity: qty,
+      availability: qty === 0 ? "sold_out" : "in_stock",
+      updatedAt: new Date(),
+    })
+    .where(eq(products.id, productId));
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "inventory.adjusted",
+    entityType: "product",
+    entityId: productId,
+    metadata: { newQuantity: qty },
+  });
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  return { ok: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Categories                                                                */
+/* -------------------------------------------------------------------------- */
+
+export async function createCategoryAction(
+  formData: FormData
+): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const parsed = adminCategorySchema.safeParse({
+    name: formData.get("name"),
+    slug: formData.get("slug") || undefined,
+    description: formData.get("description") ?? "",
+    sortOrder: formData.get("sortOrder") ?? 0,
+  });
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid category." };
+  }
+  const slug = slugify(parsed.data.slug || parsed.data.name);
+  try {
+    const db = getDb();
+    await db.insert(categories).values({
+      name: parsed.data.name,
+      slug,
+      description: parsed.data.description,
+      sortOrder: parsed.data.sortOrder,
+    });
+    await recordAuditLog({
+      adminUserId: admin.id,
+      action: "category.created",
+      entityType: "category",
+      metadata: { name: parsed.data.name, slug },
+    });
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/admin/categories");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Category slug already exists." };
+  }
+}
+
+export async function archiveCategoryAction(categoryId: string): Promise<void> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  await db
+    .update(categories)
+    .set({ archivedAt: new Date(), updatedAt: new Date() })
+    .where(eq(categories.id, categoryId));
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "category.archived",
+    entityType: "category",
+    entityId: categoryId,
+  });
+  revalidatePath("/admin/categories");
+  revalidatePath("/shop");
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Orders                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export async function updateOrderStatusAction(params: {
+  orderId: string;
+  toStatus: OrderStatus;
+  note?: string;
+  trackingNumber?: string;
+  trackingUrl?: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  const [order] = await db
+    .select()
+    .from(orders)
+    .where(eq(orders.id, params.orderId))
+    .limit(1);
+  if (!order) return { ok: false, error: "Order not found." };
+
+  const trackingUrl = params.trackingUrl?.trim() || null;
+  if (trackingUrl && !isSafeHttpsUrl(trackingUrl)) {
+    return { ok: false, error: "Tracking URL must start with https://." };
+  }
+
+  const fromStatus = order.status as OrderStatus;
+  const statusChanged = fromStatus !== params.toStatus;
+  if (statusChanged && !canTransitionOrderStatus(fromStatus, params.toStatus)) {
+    return {
+      ok: false,
+      error: `Cannot transition order from "${fromStatus}" to "${params.toStatus}".`,
+    };
+  }
+
+  const nextPaymentStatus =
+    params.toStatus === "paid"
+      ? "paid"
+      : params.toStatus === "refunded"
+        ? "refunded"
+        : order.paymentStatus;
+
+  await db
+    .update(orders)
+    .set({
+      status: params.toStatus,
+      paymentStatus: nextPaymentStatus,
+      trackingNumber: params.trackingNumber?.trim() || order.trackingNumber,
+      trackingUrl: trackingUrl ?? order.trackingUrl,
+      updatedAt: new Date(),
+    })
+    .where(eq(orders.id, order.id));
+
+  if (statusChanged) {
+    await db.insert(orderStatusHistory).values({
+      orderId: order.id,
+      fromStatus,
+      toStatus: params.toStatus,
+      note: params.note?.trim() || null,
+      changedBy: admin.email,
+    });
+    if (order.contactEmail) {
+      await enqueueNotification({
+        type: "order_status_customer",
+        toEmail: order.contactEmail,
+        subject: `Order ${order.orderNumber} update: ${params.toStatus}`,
+        text: `Your order ${order.orderNumber} status is now ${params.toStatus}.${params.note ? ` Note: ${params.note}` : ""}`,
+        payload: { orderNumber: order.orderNumber, toStatus: params.toStatus },
+      });
+    }
+  }
+
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "order.status_changed",
+    entityType: "order",
+    entityId: order.id,
+    metadata: { fromStatus, toStatus: params.toStatus },
+  });
+
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${order.id}`);
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Enquiries & Custom Requests                                               */
+/* -------------------------------------------------------------------------- */
+
+export async function updateEnquiryAction(params: {
+  id: string;
+  status: "new" | "replied" | "closed";
+  adminNotes?: string;
+}): Promise<{ ok: boolean }> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  await db
+    .update(productEnquiries)
+    .set({
+      status: params.status,
+      adminNotes: params.adminNotes?.trim() || null,
+      updatedAt: new Date(),
+    })
+    .where(eq(productEnquiries.id, params.id));
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "enquiry.updated",
+    entityType: "product_enquiry",
+    entityId: params.id,
+    metadata: { status: params.status },
+  });
+  revalidatePath("/admin/enquiries");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function updateCustomRequestAction(params: {
+  id: string;
+  status: "new" | "contacted" | "quoted" | "converted" | "declined" | "closed";
+  adminNotes?: string;
+}): Promise<{ ok: boolean }> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  await db
+    .update(customRequests)
+    .set({
+      status: params.status,
+      adminNotes: params.adminNotes?.trim() || null,
+      updatedAt: new Date(),
+    })
+    .where(eq(customRequests.id, params.id));
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "custom_request.updated",
+    entityType: "custom_request",
+    entityId: params.id,
+    metadata: { status: params.status },
+  });
+  revalidatePath("/admin/custom-requests");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Site & Meesho Settings                                                    */
+/* -------------------------------------------------------------------------- */
+
+export async function updateSiteSettingsAction(
+  formData: FormData
+): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin();
+  const parsed = siteSettingsSchema.safeParse({
+    storeName: formData.get("storeName") ?? "",
+    contactEmail: formData.get("contactEmail") ?? "",
+    contactPhone: formData.get("contactPhone") ?? "",
+    whatsappNumber: formData.get("whatsappNumber") ?? "",
+    shippingFlatRupees: formData.get("shippingFlatRupees") ?? 0,
+    freeShippingThresholdRupees: formData.get("freeShippingThresholdRupees") ?? "",
+    localPickupEnabled: formData.get("localPickupEnabled") === "on",
+    codEnabled: formData.get("codEnabled") === "on",
+    defaultLeadTimeDays: formData.get("defaultLeadTimeDays") ?? "",
+    announcement: formData.get("announcement") ?? "",
+    businessAddress: formData.get("businessAddress") ?? "",
+    gstNumber: formData.get("gstNumber") ?? "",
+    meeshoShopUrl: formData.get("meeshoShopUrl") ?? "",
+    meeshoSectionEnabled: formData.get("meeshoSectionEnabled") === "on",
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Please check settings values.",
+    };
+  }
+  const d = parsed.data;
+  const db = getDb();
+
+  const values = {
+    id: 1,
+    storeName: d.storeName,
+    contactEmail: d.contactEmail,
+    contactPhone: d.contactPhone,
+    whatsappNumber: d.whatsappNumber,
+    shippingFlatPaise: rupeesToPaise(d.shippingFlatRupees),
+    freeShippingThresholdPaise:
+      d.freeShippingThresholdRupees !== null
+        ? rupeesToPaise(d.freeShippingThresholdRupees)
+        : null,
+    localPickupEnabled: d.localPickupEnabled,
+    codEnabled: d.codEnabled,
+    defaultLeadTimeDays: d.defaultLeadTimeDays,
+    announcement: d.announcement,
+    businessAddress: d.businessAddress,
+    gstNumber: d.gstNumber,
+    meeshoShopUrl: d.meeshoShopUrl,
+    meeshoSectionEnabled: d.meeshoSectionEnabled,
+    updatedAt: new Date(),
+  };
+
+  await db
+    .insert(siteSettings)
+    .values(values)
+    .onConflictDoUpdate({ target: siteSettings.id, set: values });
+
+  await recordAuditLog({
+    adminUserId: admin.id,
+    action: "settings.updated",
+    entityType: "site_settings",
+    entityId: "1",
+  });
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/settings");
+  return { ok: true };
+}

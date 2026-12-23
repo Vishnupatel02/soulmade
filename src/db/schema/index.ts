@@ -55,6 +55,7 @@ export const products = pgTable(
     maxPerOrder: integer("max_per_order").notNull().default(10),
     isCustomisable: boolean("is_customisable").notNull().default(false),
     isFeatured: boolean("is_featured").notNull().default(false),
+    meeshoUrl: text("meesho_url"),
     status: text("status")
       .notNull()
       .default("draft")
@@ -478,6 +479,52 @@ export const notificationOutbox = pgTable("notification_outbox", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
 });
 
+export const productEnquiries = pgTable(
+  "product_enquiries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reference: text("reference").notNull().unique(),
+    productId: uuid("product_id").references(() => products.id, {
+      onDelete: "set null",
+    }),
+    productName: text("product_name").notNull(),
+    customerName: text("customer_name").notNull(),
+    contactPhone: text("contact_phone").notNull(),
+    contactEmail: text("contact_email"),
+    topic: text("topic")
+      .notNull()
+      .default("general")
+      .$type<
+        | "general"
+        | "price"
+        | "availability"
+        | "colours"
+        | "customisation"
+        | "delivery"
+      >(),
+    message: text("message").notNull(),
+    status: text("status")
+      .notNull()
+      .default("new")
+      .$type<"new" | "replied" | "closed">(),
+    adminNotes: text("admin_notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("product_enquiries_status_idx").on(table.status),
+    index("product_enquiries_product_idx").on(table.productId),
+    check(
+      "product_enquiries_status_valid",
+      sql`${table.status} in ('new', 'replied', 'closed')`
+    ),
+  ]
+);
+
 export const siteSettings = pgTable("site_settings", {
   id: integer("id").primaryKey().default(1),
   storeName: text("store_name"),
@@ -492,6 +539,10 @@ export const siteSettings = pgTable("site_settings", {
   announcement: text("announcement"),
   businessAddress: text("business_address"),
   gstNumber: text("gst_number"),
+  meeshoShopUrl: text("meesho_shop_url"),
+  meeshoSectionEnabled: boolean("meesho_section_enabled")
+    .notNull()
+    .default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
