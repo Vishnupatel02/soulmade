@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Atkinson_Hyperlegible } from "next/font/google";
+import { SITE_CONFIG } from "@/lib/site";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -18,11 +19,10 @@ const atkinson = Atkinson_Hyperlegible({
 
 export const metadata: Metadata = {
   title: {
-    default: "Handmade Crochet Studio",
-    template: "%s | Handmade Crochet Studio",
+    default: SITE_CONFIG.fullBrandTitle,
+    template: `%s | ${SITE_CONFIG.fullBrandTitle}`,
   },
-  description:
-    "Handmade crochet flower bouquets, bags, accessories, decorative flowers, home decorations, and made-to-order pieces.",
+  description: SITE_CONFIG.tagline,
 };
 
 export default function RootLayout({

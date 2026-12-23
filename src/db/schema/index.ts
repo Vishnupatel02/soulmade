@@ -45,6 +45,7 @@ export const products = pgTable(
     shortDescription: text("short_description"),
     description: text("description"),
     materials: text("materials"),
+    tags: text("tags"),
     pricePaise: integer("price_paise").notNull(),
     compareAtPricePaise: integer("compare_at_price_paise"),
     availability: text("availability")
@@ -279,6 +280,8 @@ export const orders = pgTable(
     totalPaise: integer("total_paise").notNull(),
     currency: text("currency").notNull().default("INR"),
     deliveryMethod: text("delivery_method"),
+    upiApp: text("upi_app"),
+    upiReference: text("upi_reference"),
     trackingNumber: text("tracking_number"),
     trackingUrl: text("tracking_url"),
     placedAt: timestamp("placed_at", { withTimezone: true })
@@ -548,6 +551,8 @@ export const siteSettings = pgTable("site_settings", {
   announcement: text("announcement"),
   businessAddress: text("business_address"),
   gstNumber: text("gst_number"),
+  upiId: text("upi_id"),
+  upiPayeeName: text("upi_payee_name"),
   meeshoShopUrl: text("meesho_shop_url"),
   meeshoSectionEnabled: boolean("meesho_section_enabled")
     .notNull()

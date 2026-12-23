@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getCart } from "@/modules/cart/server";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
-import { getRazorpayStatus } from "@/lib/payments/razorpay";
+import { isValidUpiId } from "@/lib/payments/upi";
 import { LinkButton } from "@/components/ui/Button";
 import { CheckoutForm } from "@/components/storefront/CheckoutForm";
 
@@ -12,7 +12,6 @@ export default async function CheckoutPage() {
     getCart(),
     getPublicSiteSettings(),
   ]);
-  const razorpayStatus = getRazorpayStatus();
 
   if (cart.items.length === 0) {
     return (
@@ -38,8 +37,7 @@ export default async function CheckoutPage() {
         shippingFlatPaise={settings.shippingFlatPaise}
         freeShippingThresholdPaise={settings.freeShippingThresholdPaise}
         localPickupEnabled={settings.localPickupEnabled}
-        codEnabled={settings.codEnabled}
-        razorpayConfigured={razorpayStatus.configured}
+        upiConfigured={isValidUpiId(settings.upiId)}
       />
     </div>
   );

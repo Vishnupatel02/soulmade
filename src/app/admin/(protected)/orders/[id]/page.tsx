@@ -105,6 +105,18 @@ export default async function AdminOrderDetailPage({
             <p className="pt-1 text-[0.8125rem] text-ink-soft">
               Method: {order.paymentMethod} | Payment status: {order.paymentStatus}
             </p>
+            {order.upiApp && (
+              <p className="text-[0.8125rem] text-ink-soft">
+                Selected UPI app: <strong className="text-ink">{order.upiApp}</strong>
+              </p>
+            )}
+            {order.upiReference && (
+              <p className="text-[0.8125rem] text-ink-soft">
+                Submitted UTR / Ref:{" "}
+                <strong className="tabular-nums text-ink">{order.upiReference}</strong>{" "}
+                (verify in your bank/UPI app before marking Paid)
+              </p>
+            )}
           </div>
         </div>
       </div>

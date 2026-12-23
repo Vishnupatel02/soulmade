@@ -7,21 +7,20 @@ import { TextArea, TextField } from "@/components/ui/FormFields";
 import { Price } from "@/components/ui/Price";
 import { StitchDivider } from "@/components/ui/StitchDivider";
 import { placeOrderAction } from "@/modules/orders/server";
+import { UPI_APP_OPTIONS, type UpiAppId } from "@/lib/payments/upi";
 
 export function CheckoutForm({
   subtotalPaise,
   shippingFlatPaise,
   freeShippingThresholdPaise,
   localPickupEnabled,
-  codEnabled,
-  razorpayConfigured,
+  upiConfigured,
 }: {
   subtotalPaise: number;
   shippingFlatPaise: number;
   freeShippingThresholdPaise: number | null;
   localPickupEnabled: boolean;
-  codEnabled: boolean;
-  razorpayConfigured: boolean;
+  upiConfigured: boolean;
 }) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
@@ -37,9 +36,8 @@ export function CheckoutForm({
   const [pincode, setPincode] = useState("");
   const [orderNote, setOrderNote] = useState("");
   const [deliveryMethod, setDeliveryMethod] = useState<"courier" | "local_pickup">("courier");
-  const [paymentMethod, setPaymentMethod] = useState<"upi_manual" | "razorpay" | "cod">(
-    razorpayConfigured ? "razorpay" : "upi_manual"
-  );
+  const [paymentMethod, setPaymentMethod] = useState<"upi_manual" | "cod">("upi_manual");
+  const [upiApp, setUpiApp] = useState<UpiAppId>("gpay");
 
   const shippingPaise =
     deliveryMethod === "local_pickup"
@@ -66,6 +64,7 @@ export function CheckoutForm({
       orderNote,
       deliveryMethod,
       paymentMethod,
+      upiApp: paymentMethod === "upi_manual" ? upiApp : undefined,
     });
     setSubmitting(false);
 
@@ -201,75 +200,83 @@ export function CheckoutForm({
         <StitchDivider />
 
         <section className="space-y-4">
-          <h2 className="type-h3 text-ink">Payment choice</h2>
+          <h2 className="type-h3 text-ink">Payment method</h2>
           <div className="space-y-3">
+            <div className="border border-cotton-200 bg-cotton-100 p-4 space-y-3">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="upi_manual"
+                  checked={paymentMethod === "upi_manual"}
+                  onChange={() => setPaymentMethod("upi_manual")}
+                  className="mt-1"
+                />
+                <div>
+                  <p className="font-bold text-ink">UPI</p>
+                  <p className="text-[0.875rem] text-ink-soft">
+                    Choose your preferred UPI app. After placing the order, you
+                    can initiate payment directly and submit your UTR reference.
+                    Orders stay awaiting confirmation until verified by the
+                    owner.
+                  </p>
+                </div>
+              </label>
+
+              {paymentMethod === "upi_manual" && (
+                <div className="space-y-2 border-t border-cotton-200 pt-3 pl-6">
+                  <p className="text-[0.8125rem] font-bold text-ink">
+                    Preferred UPI app
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {UPI_APP_OPTIONS.map((app) => (
+                      <label
+                        key={app.id}
+                        className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[2px] border px-3 text-[0.875rem] ${
+                          upiApp === app.id
+                            ? "border-indigo-vat bg-cotton-50 font-bold text-ink"
+                            : "border-cotton-200 bg-cotton-50/70 text-ink"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="upiApp"
+                          value={app.id}
+                          checked={upiApp === app.id}
+                          onChange={() => setUpiApp(app.id)}
+                        />
+                        <span>{app.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {!upiConfigured && (
+                    <p className="text-[0.8125rem] text-ink-soft">
+                      Note: the merchant UPI ID has not been entered in admin
+                      settings yet. You can still place your order as awaiting
+                      UPI payment and the seller will share payment details.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
             <label className="flex cursor-pointer items-start gap-3 border border-cotton-200 bg-cotton-100 p-4">
               <input
                 type="radio"
                 name="paymentMethod"
-                value="upi_manual"
-                checked={paymentMethod === "upi_manual"}
-                onChange={() => setPaymentMethod("upi_manual")}
+                value="cod"
+                checked={paymentMethod === "cod"}
+                onChange={() => setPaymentMethod("cod")}
                 className="mt-1"
               />
               <div>
-                <p className="font-bold text-ink">
-                  Manual UPI confirmation (default before gateway activation)
-                </p>
+                <p className="font-bold text-ink">Cash on Delivery (COD)</p>
                 <p className="text-[0.875rem] text-ink-soft">
-                  Place your order now as awaiting payment. The seller confirms
-                  availability and shares payment instructions directly, then
-                  marks the order paid.
+                  No online payment app needed. Your order is saved with payment
+                  status unpaid/pending until collected on delivery.
                 </p>
               </div>
             </label>
-
-            {razorpayConfigured ? (
-              <label className="flex cursor-pointer items-start gap-3 border border-cotton-200 bg-cotton-100 p-4">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="razorpay"
-                  checked={paymentMethod === "razorpay"}
-                  onChange={() => setPaymentMethod("razorpay")}
-                  className="mt-1"
-                />
-                <div>
-                  <p className="font-bold text-ink">
-                    Pay online via Razorpay (UPI, cards, net banking)
-                  </p>
-                  <p className="text-[0.875rem] text-ink-soft">
-                    Hosted secure checkout. No card details are stored on this
-                    website.
-                  </p>
-                </div>
-              </label>
-            ) : (
-              <div className="border border-dashed border-cotton-200 bg-cotton-50 p-4 text-[0.875rem] text-ink-soft">
-                Online card/UPI gateway (Razorpay) is implemented in code but
-                disabled for live transactions until merchant credentials and
-                KYC are configured in environment variables.
-              </div>
-            )}
-
-            {codEnabled && (
-              <label className="flex cursor-pointer items-start gap-3 border border-cotton-200 bg-cotton-100 p-4">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="cod"
-                  checked={paymentMethod === "cod"}
-                  onChange={() => setPaymentMethod("cod")}
-                  className="mt-1"
-                />
-                <div>
-                  <p className="font-bold text-ink">Cash on delivery</p>
-                  <p className="text-[0.875rem] text-ink-soft">
-                    Confirmed by the seller before dispatch.
-                  </p>
-                </div>
-              </label>
-            )}
           </div>
         </section>
       </div>
@@ -293,7 +300,7 @@ export function CheckoutForm({
             <Price paise={totalPaise} />
           </div>
           <Button type="submit" variant="primary" isLoading={submitting} className="w-full">
-            Place order
+            {paymentMethod === "cod" ? "Place COD order" : "Place order & pay via UPI"}
           </Button>
         </div>
       </aside>

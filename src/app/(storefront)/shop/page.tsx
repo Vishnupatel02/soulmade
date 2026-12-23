@@ -8,6 +8,7 @@ import {
 import { LinkButton } from "@/components/ui/Button";
 import { StitchDivider } from "@/components/ui/StitchDivider";
 import { ProductCard } from "@/components/storefront/ProductCard";
+import { SearchBar } from "@/components/storefront/SearchBar";
 
 export const metadata: Metadata = { title: "Shop" };
 
@@ -32,12 +33,16 @@ export default async function ShopPage({
       <div className="max-w-[64ch] space-y-3">
         <h1 className="type-h1 text-ink">Shop the collection</h1>
         <p className="text-[1.0625rem] text-ink-soft">
-          Browse handmade crochet pieces by category, search by name, or sort by
-          price and newest arrivals.
+          Search by product name, category, material, or gift type (for example:
+          flower gift, bouquet, resin art, photo frame).
         </p>
       </div>
 
-      {/* Filter & search bar (progressive GET form, works without JS) */}
+      <div className="mt-6 max-w-[680px]">
+        <SearchBar key={query} initialQuery={query} />
+      </div>
+
+      {/* Category & sort filter bar */}
       <form
         method="GET"
         action="/shop"

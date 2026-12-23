@@ -8,16 +8,19 @@ import {
   orderItems,
   orders,
   orderStatusHistory,
-  payments,
   products,
 } from "@/db/schema";
-import { checkoutSchema, normalisePhone, orderTrackingSchema } from "@/lib/validation";
+import {
+  checkoutSchema,
+  normalisePhone,
+  orderTrackingSchema,
+} from "@/lib/validation";
+import { isValidUpiReference } from "@/lib/payments/upi";
 import { calculateLineTotalPaise } from "@/lib/money";
 import { generateReference } from "@/lib/security";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
 import { clearCartAfterOrder, getCart } from "@/modules/cart/server";
-import { createRazorpayOrder, getRazorpayStatus } from "@/lib/payments/razorpay";
 import { enqueueNotification } from "@/lib/notifications";
 import { getEnv } from "@/lib/env";
 
@@ -25,9 +28,7 @@ export interface CheckoutResult {
   ok: true;
   orderNumber: string;
   totalPaise: number;
-  paymentMethod: "upi_manual" | "razorpay" | "cod";
-  razorpayOrderId: string | null;
-  razorpayKeyId: string | null;
+  paymentMethod: "upi_manual" | "cod";
 }
 
 export async function placeOrderAction(
@@ -60,18 +61,7 @@ export async function placeOrderAction(
   const input = parsed.data;
 
   const settings = await getPublicSiteSettings();
-  const razorpayStatus = getRazorpayStatus();
 
-  if (input.paymentMethod === "cod" && !settings.codEnabled) {
-    return { ok: false, error: "Cash on delivery is currently disabled." };
-  }
-  if (input.paymentMethod === "razorpay" && !razorpayStatus.configured) {
-    return {
-      ok: false,
-      error:
-        "Online payment is not enabled yet because merchant credentials are pending. Please choose manual UPI confirmation.",
-    };
-  }
   if (input.deliveryMethod === "local_pickup" && !settings.localPickupEnabled) {
     return { ok: false, error: "Local pickup is currently disabled." };
   }
@@ -247,6 +237,7 @@ export async function placeOrderAction(
         totalPaise,
         currency: "INR",
         deliveryMethod: input.deliveryMethod,
+        upiApp: input.paymentMethod === "upi_manual" ? (input.upiApp ?? "any") : null,
       })
       .returning();
 
@@ -269,30 +260,10 @@ export async function placeOrderAction(
       toStatus: initialStatus,
       note:
         input.paymentMethod === "upi_manual"
-          ? "Order placed awaiting manual UPI payment confirmation."
-          : input.paymentMethod === "cod"
-            ? "Cash on delivery order placed."
-            : "Order placed awaiting Razorpay checkout.",
+          ? `Order placed awaiting UPI payment confirmation (${input.upiApp ?? "any"} app selected).`
+          : "Cash on delivery order placed (payment unpaid/pending).",
       changedBy: "system",
     });
-
-    let razorpayOrderId: string | null = null;
-    if (input.paymentMethod === "razorpay" && razorpayStatus.configured) {
-      const rpOrder = await createRazorpayOrder({
-        amountPaise: totalPaise,
-        receipt: orderNumber,
-        notes: { orderId: createdOrder.id, orderNumber },
-      });
-      razorpayOrderId = rpOrder.id;
-      await db.insert(payments).values({
-        orderId: createdOrder.id,
-        provider: "razorpay",
-        providerOrderId: rpOrder.id,
-        amountPaise: totalPaise,
-        currency: "INR",
-        status: "created",
-      });
-    }
 
     await clearCartAfterOrder();
 
@@ -301,7 +272,7 @@ export async function placeOrderAction(
       type: "order_received_owner",
       toEmail: settings.contactEmail ?? env.ORDER_NOTIFICATION_EMAIL,
       subject: `New order ${orderNumber}`,
-      text: `New order ${orderNumber} placed by ${input.contactName} (${input.contactPhone}). Total: INR ${(totalPaise / 100).toFixed(2)}.`,
+      text: `New order ${orderNumber} placed by ${input.contactName} (${input.contactPhone}). Method: ${input.paymentMethod}. Total: INR ${(totalPaise / 100).toFixed(2)}.`,
       payload: { orderNumber, totalPaise },
     });
     if (input.contactEmail) {
@@ -319,8 +290,6 @@ export async function placeOrderAction(
       orderNumber,
       totalPaise,
       paymentMethod: input.paymentMethod,
-      razorpayOrderId,
-      razorpayKeyId: razorpayStatus.keyId,
     };
   } catch {
     return { ok: false, error: "Could not place order. Please try again." };
@@ -430,4 +399,57 @@ export async function lookupOrderForTrackingAction(rawInput: unknown): Promise<
       })),
     },
   };
+}
+
+/**
+ * Stores a customer-submitted UTR / UPI reference number for manual admin review.
+ * SECURITY: NEVER marks the order as paid. Only the admin can verify and mark paid.
+ */
+export async function submitUpiReferenceAction(params: {
+  orderNumber: string;
+  upiReference: string;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!process.env.DATABASE_URL) {
+    return { ok: false, error: "Database is not configured." };
+  }
+  const ref = params.upiReference.trim().toUpperCase();
+  if (!isValidUpiReference(ref)) {
+    return {
+      ok: false,
+      error: "Enter a valid UTR / transaction reference (6 to 35 letters or digits).",
+    };
+  }
+
+  const hdrs = await headers();
+  const ip = getClientIpFromHeaders(hdrs);
+  const limit = checkRateLimit(`upi_ref:${ip}`, 15, 10 * 60 * 1000);
+  if (!limit.allowed) {
+    return { ok: false, error: "Too many attempts. Please wait a moment." };
+  }
+
+  const db = getDb();
+  const [order] = await db
+    .select()
+    .from(orders)
+    .where(eq(orders.orderNumber, params.orderNumber.toUpperCase()))
+    .limit(1);
+
+  if (!order || order.paymentMethod !== "upi_manual") {
+    return { ok: false, error: "UPI order not found." };
+  }
+
+  await db
+    .update(orders)
+    .set({ upiReference: ref, updatedAt: new Date() })
+    .where(eq(orders.id, order.id));
+
+  await db.insert(orderStatusHistory).values({
+    orderId: order.id,
+    fromStatus: order.status,
+    toStatus: order.status,
+    note: `Customer submitted UPI reference / UTR: ${ref} (awaiting owner verification).`,
+    changedBy: "customer",
+  });
+
+  return { ok: true };
 }

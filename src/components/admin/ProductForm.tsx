@@ -28,6 +28,7 @@ export interface EditableProduct {
   shortDescription: string | null;
   description: string | null;
   materials: string | null;
+  tags: string | null;
   pricePaise: number;
   compareAtPricePaise: number | null;
   availability: "in_stock" | "made_to_order" | "sold_out";
@@ -232,6 +233,14 @@ export function AdminProductForm({
         label="Materials and care instructions"
         rows={3}
         defaultValue={product?.materials ?? ""}
+      />
+      <TextField
+        id="p-tags"
+        name="tags"
+        label="Search tags / keywords (comma separated)"
+        placeholder="flower gift, crochet flowers, anniversary, handmade"
+        helperText="Helps customers find this product when searching similar terms."
+        defaultValue={product?.tags ?? ""}
       />
 
       <fieldset className="space-y-4 border border-cotton-200 bg-cotton-50 p-4">

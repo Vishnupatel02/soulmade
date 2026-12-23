@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { SITE_CONFIG, CONFIRMED_CATEGORIES } from "@/lib/site";
+import { SITE_CONFIG, PRIMARY_NAV_CATEGORIES } from "@/lib/site";
 import { StitchDivider } from "@/components/ui/StitchDivider";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export function SiteFooter({
   brandName,
@@ -20,9 +21,17 @@ export function SiteFooter({
       <div className="site-container py-12 md:py-16">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
-            <p className="font-display text-[1.4rem] font-semibold">
-              {displayName}
-            </p>
+            <div className="flex items-center gap-3">
+              <BrandLogo className="h-9 w-9 shrink-0 object-contain" />
+              <div className="leading-tight">
+                <p className="font-display text-[1.4rem] font-semibold">
+                  {displayName}
+                </p>
+                <p className="text-[0.75rem] tracking-[0.04em] text-cotton-50/75">
+                  {SITE_CONFIG.brandSubtitle}
+                </p>
+              </div>
+            </div>
             <p className="max-w-[30ch] text-[0.9375rem] text-cotton-50/85">
               {SITE_CONFIG.tagline}
             </p>
@@ -32,6 +41,14 @@ export function SiteFooter({
             {contactEmail && (
               <p className="text-[0.875rem] text-cotton-50/90">{contactEmail}</p>
             )}
+            <a
+              href={SITE_CONFIG.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block text-[0.875rem] font-bold text-cotton-50 underline underline-offset-4 hover:text-cotton-100"
+            >
+              Instagram {SITE_CONFIG.instagramHandle}
+            </a>
           </div>
 
           <div className="space-y-3">
@@ -39,7 +56,7 @@ export function SiteFooter({
               Categories
             </p>
             <ul className="space-y-2 text-[0.9375rem] text-cotton-50/85">
-              {CONFIRMED_CATEGORIES.map((category) => (
+              {PRIMARY_NAV_CATEGORIES.map((category) => (
                 <li key={category.slug}>
                   <Link
                     href={`/category/${category.slug}`}
@@ -49,20 +66,20 @@ export function SiteFooter({
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/shop"
+                  className="hover:text-cotton-50 hover:underline underline-offset-4"
+                >
+                  All products
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div className="space-y-3">
             <p className="text-[0.8125rem] font-bold text-cotton-50">Orders</p>
             <ul className="space-y-2 text-[0.9375rem] text-cotton-50/85">
-              <li>
-                <Link
-                  href="/shop"
-                  className="hover:text-cotton-50 hover:underline underline-offset-4"
-                >
-                  Shop the collection
-                </Link>
-              </li>
               <li>
                 <Link
                   href="/custom-order"
@@ -154,9 +171,12 @@ export function SiteFooter({
         <StitchDivider tone="dark" className="my-8" />
 
         <div className="flex flex-col gap-2 text-[0.875rem] text-cotton-50/75 sm:flex-row sm:items-center sm:justify-between">
-          <p>{displayName}</p>
+          <p>{SITE_CONFIG.fullBrandTitle}</p>
           <p>
-            <Link href="/admin" className="hover:text-cotton-50 hover:underline underline-offset-4">
+            <Link
+              href="/admin"
+              className="hover:text-cotton-50 hover:underline underline-offset-4"
+            >
               Owner login
             </Link>
           </p>

@@ -1,22 +1,51 @@
 /**
- * Single source of truth for unconfirmed brand identity and store constants.
- * Per D-005: do not invent contact details, addresses, GST numbers, or claims.
- * Replace these values once the business owner answers PROJECT_REQUIREMENTS.md section 5.
+ * Single source of truth for brand identity, navigation categories,
+ * social links, and testimonial screenshots.
+ * Per D-005: do not invent contact details, UPI IDs, ratings, reviews, or claims.
  */
 
 export const SITE_CONFIG = {
-  /** Temporary descriptive title until the owner confirms the real brand name. */
-  brandName: "Handmade Crochet",
-  tagline: "Small-batch crochet pieces made by hand.",
-  isBrandNameFinal: false,
+  brandName: "soulmate",
+  brandSubtitle: "handcrafted gifts",
+  fullBrandTitle: "soulmate handcrafted gifts",
+  tagline: "Handcrafted bouquets, mould art, resin art, and photo frames.",
+  instagramHandle: "@soul.made69",
+  instagramUrl:
+    "https://www.instagram.com/soul.made69?lqvp=MWFibm5oZHdianlpZQ==",
+  logoPath: "/brand/logo.svg",
 } as const;
 
-export const CONFIRMED_CATEGORIES = [
+/**
+ * Primary horizontal category navigation shown in the header.
+ */
+export const PRIMARY_NAV_CATEGORIES = [
   {
-    name: "Flower bouquets",
+    name: "Bouquets",
     slug: "bouquets",
-    summary: "Crochet flower arrangements built to last.",
+    summary: "Handmade crochet flower bouquets built to last.",
   },
+  {
+    name: "Mould Art",
+    slug: "mould-art",
+    summary: "Hand-cast mould art pieces for gifting and decor.",
+  },
+  {
+    name: "Resin Art",
+    slug: "resin-art",
+    summary: "Hand-poured resin gifts and decorative keepsakes.",
+  },
+  {
+    name: "Photo Frames",
+    slug: "photo-frames",
+    summary: "Handcrafted photo frames personalised for your memories.",
+  },
+] as const;
+
+/**
+ * Full category list (preserves existing slugs and adds Mould Art, Resin Art, Photo Frames).
+ */
+export const CONFIRMED_CATEGORIES = [
+  ...PRIMARY_NAV_CATEGORIES,
   {
     name: "Handmade bags",
     slug: "bags",
@@ -41,5 +70,16 @@ export const CONFIRMED_CATEGORIES = [
     name: "Custom orders",
     slug: "custom",
     summary: "Made to order pieces in your chosen colours and sizes.",
+  },
+] as const;
+
+/**
+ * Customer feedback screenshot paths inside `public/testimonials/`.
+ * Add new screenshots here without changing component code.
+ */
+export const TESTIMONIAL_SCREENSHOTS = [
+  {
+    src: "/testimonials/whatsapp-feedback-1.webp",
+    alt: "Customer WhatsApp feedback collage for soulmate handcrafted gifts",
   },
 ] as const;

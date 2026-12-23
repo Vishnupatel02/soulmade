@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { CONFIRMED_CATEGORIES } from "@/lib/site";
 import { resolveProductImageUrl } from "@/lib/images";
+import { expandSearchTerms } from "@/lib/search";
 
 export interface PublicSiteSettings {
   storeName: string | null;
@@ -24,6 +25,8 @@ export interface PublicSiteSettings {
   announcement: string | null;
   businessAddress: string | null;
   gstNumber: string | null;
+  upiId: string | null;
+  upiPayeeName: string | null;
   meeshoShopUrl: string | null;
   meeshoSectionEnabled: boolean;
 }
@@ -36,11 +39,13 @@ const DEFAULT_SETTINGS: PublicSiteSettings = {
   shippingFlatPaise: 0,
   freeShippingThresholdPaise: null,
   localPickupEnabled: false,
-  codEnabled: false,
+  codEnabled: true,
   defaultLeadTimeDays: null,
   announcement: null,
   businessAddress: null,
   gstNumber: null,
+  upiId: null,
+  upiPayeeName: null,
   meeshoShopUrl: null,
   meeshoSectionEnabled: false,
 };
@@ -122,6 +127,8 @@ export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
       announcement: row.announcement,
       businessAddress: row.businessAddress,
       gstNumber: row.gstNumber,
+      upiId: row.upiId,
+      upiPayeeName: row.upiPayeeName,
       meeshoShopUrl: row.meeshoShopUrl,
       meeshoSectionEnabled: row.meeshoSectionEnabled,
     };
@@ -218,14 +225,21 @@ export async function getPublicProducts(params?: {
       conditions.push(eq(products.isFeatured, true));
     }
     if (params?.query && params.query.trim().length > 0) {
-      const pattern = `%${params.query.trim()}%`;
-      conditions.push(
-        or(
-          ilike(products.name, pattern),
-          ilike(products.shortDescription, pattern),
-          ilike(products.description, pattern)
-        )!
-      );
+      const terms = expandSearchTerms(params.query);
+      if (terms.length > 0) {
+        const termChecks = terms.flatMap((term) => {
+          const pattern = `%${term}%`;
+          return [
+            ilike(products.name, pattern),
+            ilike(categories.name, pattern),
+            ilike(products.shortDescription, pattern),
+            ilike(products.description, pattern),
+            ilike(products.materials, pattern),
+            ilike(products.tags, pattern),
+          ];
+        });
+        conditions.push(or(...termChecks)!);
+      }
     }
 
     const orderBy =

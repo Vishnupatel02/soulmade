@@ -2,6 +2,29 @@
 
 Format: date, phase, what changed, files touched, tests performed, outstanding issues. Newest entry at the top.
 
+## 2026-12-23, soulmate handcrafted gifts redesign, search, testimonials, Instagram, and UPI/COD checkout
+
+### Key changes
+- **Brand identity & hero (`src/lib/site.ts`, `src/app/layout.tsx`, `src/app/(storefront)/page.tsx`, `src/components/ui/BrandLogo.tsx`)**: replaced "Handmade Crochet" / old hero headline with **soulmate** / **handcrafted gifts** in a full-width editorial hero. Removed the right-side "First photo set pending" panel. Added drop-in `public/brand/` folder (`logo.svg`) used in header, footer, and as a subtle transparent hero watermark.
+- **Navigation (`src/components/layout/SiteHeader.tsx`, `src/components/layout/SiteFooter.tsx`)**: added slim top **Need help? WhatsApp us** bar (links to real WhatsApp number when set, `/contact` fallback otherwise), horizontal primary category navigation (**Bouquets**, **Mould Art**, **Resin Art**, **Photo Frames**), and secondary nav strip/mobile drawer for All products, Custom order, Track order, About, Contact, and Cart.
+- **Search (`src/lib/search.ts`, `src/components/storefront/SearchBar.tsx`, `src/modules/catalog/queries.ts`, `src/app/(storefront)/shop/page.tsx`)**: prominent search bar with clear button and synonym expansion across product name, category name, descriptions, materials, and new `products.tags` field.
+- **Testimonials & Instagram (`src/components/storefront/TestimonialScreenshot.tsx`, `src/app/(storefront)/page.tsx`)**: added **What our customers say** (*Real notes from real makers and friends.*) wired to `public/testimonials/whatsapp-feedback-1.webp` (no fabricated names/reviews; displays honest notice if file not yet copied) and **Instagram @soul.made69** section directly below.
+- **UPI & COD checkout (`src/lib/payments/upi.ts`, `src/components/storefront/CheckoutForm.tsx`, `src/components/storefront/UpiPaymentPanel.tsx`, `src/modules/orders/server.ts`, `src/app/(storefront)/order/[orderNumber]/confirmation/page.tsx`)**: removed Razorpay as required checkout provider. Added UPI app selector (Google Pay, PhonePe, Paytm, BHIM, Any UPI app), valid `upi://pay` / app-scheme intent builder, copyable UPI ID, optional UTR submission stored for manual admin verification (never auto-marks paid), and COD flow.
+- **Database schema (`src/db/schema/index.ts`, migration `0003_handy_doctor_strange.sql`)**: added `products.tags`, `orders.upi_app`, `orders.upi_reference`, `site_settings.upi_id`, and `site_settings.upi_payee_name`. Updated `src/db/seed.ts` to include the 4 primary categories alongside existing categories.
+- **Admin updates**: added search tags to `ProductForm.tsx`, merchant UPI ID & payee name to `AdminSettingsForm.tsx`, and displayed selected UPI app + submitted UTR on `/admin/orders/[id]`.
+
+### Verification results
+- `npm run db:generate`: passed (`0003_handy_doctor_strange.sql`).
+- `npm run typecheck`: passed (0 errors).
+- `npm run test`: passed (3 files, 24/24 tests including `tests/unit/upi-search.test.ts`).
+- `npm run lint`: passed (0 errors).
+- `npm run build`: passed (32 routes).
+
+### Still required from owner
+- Copy `Screenshot 2026-12-23 191434.webp` (not present at `/mnt/data/` on Windows) into `public/testimonials/whatsapp-feedback-1.webp`.
+- Drop brand logo into `public/brand/logo.svg`.
+- Configure `DATABASE_URL` (Neon), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, real WhatsApp number, and merchant UPI ID in `/admin/settings`.
+
 ## 2026-12-23, Supabase Storage integration and product card hover-reveal polish
 
 ### Key changes

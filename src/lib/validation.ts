@@ -113,7 +113,8 @@ export const checkoutSchema = z.object({
   country: z.string().trim().min(2).max(60).default("India"),
   orderNote: z.string().trim().max(1000).optional().transform((v) => (v && v.length > 0 ? v : null)),
   deliveryMethod: z.enum(["courier", "local_pickup"]).default("courier"),
-  paymentMethod: z.enum(["upi_manual", "razorpay", "cod"]).default("upi_manual"),
+  paymentMethod: z.enum(["upi_manual", "cod"]).default("upi_manual"),
+  upiApp: z.enum(["gpay", "phonepe", "paytm", "bhim", "any"]).optional(),
 });
 
 export const orderTrackingSchema = z.object({
@@ -133,6 +134,7 @@ export const adminProductSchema = z.object({
   shortDescription: z.string().trim().max(300).optional().transform((v) => v || null),
   description: z.string().trim().max(5000).optional().transform((v) => v || null),
   materials: z.string().trim().max(1500).optional().transform((v) => v || null),
+  tags: z.string().trim().max(500).optional().transform((v) => v || null),
   priceRupees: z.coerce
     .number()
     .finite()
@@ -221,6 +223,17 @@ export const siteSettingsSchema = z.object({
   announcement: z.string().trim().max(300).optional().transform((v) => v || null),
   businessAddress: z.string().trim().max(600).optional().transform((v) => v || null),
   gstNumber: z.string().trim().max(30).optional().transform((v) => v || null),
+  upiId: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .refine(
+      (v) => v === null || /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(v),
+      { message: "Please enter a valid UPI ID (for example: name@upi)." }
+    ),
+  upiPayeeName: z.string().trim().max(120).optional().transform((v) => v || null),
   meeshoShopUrl: optionalHttpsUrlSchema,
   meeshoSectionEnabled: z.boolean().default(false),
 });

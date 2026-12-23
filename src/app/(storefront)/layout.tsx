@@ -21,6 +21,7 @@ export default async function StorefrontLayout({
         cartCount={cartCount}
         brandName={settings.storeName}
         announcement={settings.announcement}
+        whatsappNumber={settings.whatsappNumber}
       />
       <main id="main-content" className="flex-1">
         {children}

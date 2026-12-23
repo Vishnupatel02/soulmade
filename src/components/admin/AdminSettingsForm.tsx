@@ -156,6 +156,33 @@ export function AdminSettingsForm({ settings }: { settings: PublicSiteSettings }
       <StitchDivider />
 
       <section className="space-y-4">
+        <h2 className="type-h3 text-ink">UPI payment details</h2>
+        <p className="text-[0.875rem] text-ink-soft">
+          Used to generate UPI payment intents on checkout confirmation. Leave
+          blank until you enter your real merchant UPI ID. Orders are never
+          auto-marked paid.
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField
+            id="st-upi-id"
+            name="upiId"
+            label="Merchant UPI ID"
+            placeholder="yourname@okaxis"
+            defaultValue={settings.upiId ?? ""}
+          />
+          <TextField
+            id="st-upi-name"
+            name="upiPayeeName"
+            label="UPI payee name"
+            placeholder="soulmate handcrafted gifts"
+            defaultValue={settings.upiPayeeName ?? ""}
+          />
+        </div>
+      </section>
+
+      <StitchDivider />
+
+      <section className="space-y-4">
         <h2 className="type-h3 text-ink">Meesho sales channel</h2>
         <TextField
           id="st-meesho"
