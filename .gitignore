@@ -43,6 +43,7 @@ Thumbs.db
 
 # Local dev image uploads (production uses Supabase Storage)
 public/uploads/
+storage/
 
 # Local scratch / temporary
 .vercel/

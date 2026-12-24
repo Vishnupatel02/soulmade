@@ -3,25 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/FormFields";
 import {
   addColourVariantAction,
   addProductImageAction,
-  addProductOptionAction,
   assignImageToOptionValueAction,
   deleteOptionValueAction,
   deleteProductImageAction,
-  deleteProductOptionAction,
   renameOptionValueAction,
   reorderProductImageAction,
 } from "@/modules/admin/actions";
-
-interface PendingPreview {
-  name: string;
-  previewUrl: string;
-  status: "uploading" | "done" | "error";
-  error?: string;
-}
 
 interface ProductImageRow {
   id: string;
@@ -37,6 +27,12 @@ interface ProductOptionRow {
   values: Array<{ id: string; label: string; priceDeltaPaise: number }>;
 }
 
+/**
+ * Simplified "Product Varieties" manager reusing existing product_options
+ * ("Colour"), product_option_values, and product_images.option_value_id.
+ * Each variety has only two fields: Variety Name + Variety Image Upload.
+ * All varieties share the parent product's price and stock quantity.
+ */
 export function ProductMediaAndOptions({
   productId,
   images,
@@ -47,694 +43,512 @@ export function ProductMediaAndOptions({
   options: ProductOptionRow[];
 }) {
   const router = useRouter();
-  const [altText, setAltText] = useState("");
-  const [uploadColourId, setUploadColourId] = useState<string>("");
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
-  const [pendingPreviews, setPendingPreviews] = useState<PendingPreview[]>([]);
-
-  const [newColourName, setNewColourName] = useState("");
-  const [colourBusy, setColourBusy] = useState(false);
-  const [colourError, setColourError] = useState<string | null>(null);
-  const [editingValueId, setEditingValueId] = useState<string | null>(null);
-  const [editingLabel, setEditingLabel] = useState("");
-
-  const [imgBusyId, setImgBusyId] = useState<string | null>(null);
-  const [optName, setOptName] = useState("");
-  const [optValues, setOptValues] = useState("");
-  const [optError, setOptError] = useState<string | null>(null);
 
   const colourOption =
-    options.find((opt) => /colou?r/i.test(opt.name.trim())) ?? null;
-  const colourValues = colourOption?.values ?? [];
+    options.find((opt) => /colou?r|variet/i.test(opt.name.trim())) ?? null;
+  const varieties = colourOption?.values ?? [];
+  const generalImages = images.filter((img) => img.optionValueId === null);
 
-  async function uploadFilesForTarget(
-    files: File[],
-    targetOptionValueId: string | null
-  ) {
-    if (files.length === 0) return;
-    setUploading(true);
-    setUploadError(null);
-    setUploadStatus(`Uploading ${files.length} image(s)...`);
+  // Add another variety (Name + Image in one step)
+  const [newName, setNewName] = useState("");
+  const [newFile, setNewFile] = useState<File | null>(null);
+  const [newPreview, setNewPreview] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
 
-    const previews: PendingPreview[] = files.map((file) => ({
-      name: file.name,
-      previewUrl: URL.createObjectURL(file),
-      status: "uploading",
-    }));
-    setPendingPreviews(previews);
+  // Inline edit / busy states per variety
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-    let successCount = 0;
+  // General image upload
+  const [uploadingGeneral, setUploadingGeneral] = useState(false);
 
-    for (let i = 0; i < files.length; i += 1) {
-      const file = files[i];
-      setUploadStatus(`Uploading image ${i + 1} of ${files.length}: ${file.name}`);
-
-      try {
-        const form = new FormData();
-        form.append("file", file);
-        const res = await fetch("/api/admin/upload", {
-          method: "POST",
-          body: form,
-        });
-        const data = (await res.json()) as {
-          ok?: boolean;
-          imageRef?: string;
-          error?: string;
-        };
-
-        if (!res.ok || !data.imageRef) {
-          const msg = data.error ?? "Upload failed.";
-          setUploadError(msg);
-          setPendingPreviews((prev) =>
-            prev.map((p, idx) =>
-              idx === i ? { ...p, status: "error", error: msg } : p
-            )
-          );
-          continue;
-        }
-
-        const addRes = await addProductImageAction({
-          productId,
-          imageRef: data.imageRef,
-          altText: altText.trim() || file.name.replace(/\.[^.]+$/, ""),
-          optionValueId: targetOptionValueId,
-        });
-
-        if (!addRes.ok) {
-          const msg = addRes.error ?? "Could not save image record.";
-          setUploadError(msg);
-          setPendingPreviews((prev) =>
-            prev.map((p, idx) =>
-              idx === i ? { ...p, status: "error", error: msg } : p
-            )
-          );
-          continue;
-        }
-
-        successCount += 1;
-        setPendingPreviews((prev) =>
-          prev.map((p, idx) => (idx === i ? { ...p, status: "done" } : p))
-        );
-      } catch {
-        setUploadError("Upload error. Please check file type and size.");
-        setPendingPreviews((prev) =>
-          prev.map((p, idx) =>
-            idx === i ? { ...p, status: "error", error: "Upload error." } : p
-          )
-        );
-      }
+  async function uploadSingleImage(file: File): Promise<string | null> {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/admin/upload", { method: "POST", body: form });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      imageRef?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.imageRef) {
+      throw new Error(data.error ?? "Image upload failed.");
     }
-
-    setUploading(false);
-
-    if (successCount > 0) {
-      setAltText("");
-      setUploadStatus(`Uploaded ${successCount} of ${files.length} image(s).`);
-      router.refresh();
-    } else {
-      setUploadStatus(null);
-    }
-
-    setTimeout(() => {
-      previews.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-      setPendingPreviews([]);
-    }, 2500);
+    return data.imageRef;
   }
 
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const fileInput = e.currentTarget;
-    const files = Array.from(fileInput.files ?? []);
-    const target = uploadColourId.trim() || null;
-    await uploadFilesForTarget(files, target);
-    fileInput.value = "";
+  function handleSelectNewFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.currentTarget.files?.[0] ?? null;
+    e.currentTarget.value = "";
+    if (newPreview) URL.revokeObjectURL(newPreview);
+    if (!file) {
+      setNewFile(null);
+      setNewPreview(null);
+      return;
+    }
+    setNewFile(file);
+    setNewPreview(URL.createObjectURL(file));
   }
 
-  async function handleAddColour(e: React.FormEvent) {
+  async function handleAddVariety(e: React.FormEvent) {
     e.preventDefault();
-    if (!newColourName.trim()) return;
-    setColourBusy(true);
-    setColourError(null);
+    const label = newName.trim();
+    if (!label) {
+      setError("Please enter a variety name.");
+      return;
+    }
+    setAdding(true);
+    setError(null);
+    setStatus(null);
     try {
-      const res = await addColourVariantAction({
-        productId,
-        colourLabel: newColourName,
-      });
-      if (!res.ok) {
-        setColourError(res.error);
+      const added = await addColourVariantAction({ productId, colourLabel: label });
+      if (!added.ok) {
+        setError(added.error);
         return;
       }
-      setNewColourName("");
-      setUploadColourId(res.optionValueId);
+
+      if (newFile) {
+        setStatus(`Uploading image for ${label}...`);
+        const imageRef = await uploadSingleImage(newFile);
+        if (imageRef) {
+          const imgRes = await addProductImageAction({
+            productId,
+            imageRef,
+            altText: label,
+            optionValueId: added.optionValueId,
+          });
+          if (!imgRes.ok) {
+            setError(imgRes.error ?? "Variety saved, but image failed to link.");
+          }
+        }
+      }
+
+      setNewName("");
+      if (newPreview) URL.revokeObjectURL(newPreview);
+      setNewFile(null);
+      setNewPreview(null);
+      setStatus(`Added variety "${label}".`);
       router.refresh();
-    } catch {
-      setColourError("Could not add colour variant. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add variety.");
     } finally {
-      setColourBusy(false);
+      setAdding(false);
     }
   }
 
-  async function handleRenameColour(optionValueId: string) {
-    if (!editingLabel.trim()) return;
-    setColourBusy(true);
-    setColourError(null);
+  async function handleRenameVariety(optionValueId: string) {
+    const label = editingName.trim();
+    if (!label) {
+      setError("Variety name cannot be empty.");
+      return;
+    }
+    setBusyId(optionValueId);
+    setError(null);
     try {
       const res = await renameOptionValueAction({
         optionValueId,
         productId,
-        newLabel: editingLabel,
+        newLabel: label,
       });
       if (!res.ok) {
-        setColourError(res.error ?? "Could not rename colour.");
+        setError(res.error ?? "Could not rename variety.");
         return;
       }
-      setEditingValueId(null);
-      setEditingLabel("");
+      setEditingId(null);
+      setEditingName("");
+      setStatus("Variety name updated.");
       router.refresh();
     } catch {
-      setColourError("Could not rename colour. Please try again.");
+      setError("Could not rename variety. Please try again.");
     } finally {
-      setColourBusy(false);
+      setBusyId(null);
     }
   }
 
-  async function handleDeleteColour(optionValueId: string, label: string) {
-    if (!confirm(`Remove colour "${label}"? Any linked images stay in General gallery.`)) {
-      return;
+  async function handleReplaceVarietyImage(
+    optionValueId: string,
+    label: string,
+    file: File,
+    existingImageId?: string
+  ) {
+    setBusyId(optionValueId);
+    setError(null);
+    setStatus(`Uploading image for ${label}...`);
+    try {
+      const imageRef = await uploadSingleImage(file);
+      if (!imageRef) return;
+
+      const addRes = await addProductImageAction({
+        productId,
+        imageRef,
+        altText: label,
+        optionValueId,
+      });
+      if (!addRes.ok) {
+        setError(addRes.error ?? "Could not save variety image.");
+        return;
+      }
+
+      if (existingImageId) {
+        await deleteProductImageAction(existingImageId, productId);
+      }
+
+      setStatus(`Updated image for "${label}".`);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed.");
+      setStatus(null);
+    } finally {
+      setBusyId(null);
     }
-    setColourBusy(true);
-    setColourError(null);
+  }
+
+  async function handleRemoveVariety(optionValueId: string, label: string) {
+    if (!confirm(`Remove variety "${label}"?`)) return;
+    setBusyId(optionValueId);
+    setError(null);
     try {
       const res = await deleteOptionValueAction({ optionValueId, productId });
       if (!res.ok) {
-        setColourError(res.error ?? "Could not remove colour.");
+        setError(res.error ?? "Could not remove variety.");
         return;
       }
-      if (uploadColourId === optionValueId) setUploadColourId("");
+      setStatus(`Removed variety "${label}".`);
       router.refresh();
     } catch {
-      setColourError("Could not remove colour. Please try again.");
+      setError("Could not remove variety. Please try again.");
     } finally {
-      setColourBusy(false);
+      setBusyId(null);
     }
   }
 
-  async function handleAssignImage(imageId: string, optionValueId: string) {
-    setImgBusyId(imageId);
-    try {
-      await assignImageToOptionValueAction({
-        imageId,
-        productId,
-        optionValueId: optionValueId || null,
-      });
-      router.refresh();
-    } finally {
-      setImgBusyId(null);
-    }
-  }
+  async function handleGeneralUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (files.length === 0) return;
 
-  async function handleReorderImage(
-    imageId: string,
-    direction: "primary" | "prev" | "next"
-  ) {
-    setImgBusyId(imageId);
+    setUploadingGeneral(true);
+    setError(null);
+    setStatus(`Uploading ${files.length} image(s)...`);
     try {
-      await reorderProductImageAction({ imageId, productId, direction });
-      router.refresh();
-    } finally {
-      setImgBusyId(null);
-    }
-  }
-
-  async function handleAddOption(e: React.FormEvent) {
-    e.preventDefault();
-    setOptError(null);
-    try {
-      const res = await addProductOptionAction({
-        productId,
-        name: optName,
-        inputType: "radio",
-        valuesCsv: optValues,
-      });
-      if (!res.ok) {
-        setOptError(res.error ?? "Could not add option.");
-        return;
+      for (const file of files) {
+        const imageRef = await uploadSingleImage(file);
+        if (imageRef) {
+          await addProductImageAction({
+            productId,
+            imageRef,
+            altText: file.name.replace(/\.[^.]+$/, ""),
+            optionValueId: null,
+          });
+        }
       }
-      setOptName("");
-      setOptValues("");
+      setStatus(`Uploaded ${files.length} image(s).`);
       router.refresh();
-    } catch {
-      setOptError("Could not add option. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploadingGeneral(false);
     }
   }
-
-  function renderImageCard(img: ProductImageRow, idx: number, total: number) {
-    const busy = imgBusyId === img.id;
-    return (
-      <div
-        key={img.id}
-        className="flex flex-col space-y-2 border border-cotton-200 bg-cotton-50 p-2"
-      >
-        {img.url && (
-          <div className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={img.url}
-              alt={img.altText}
-              className="aspect-[4/5] w-full object-cover"
-            />
-            {idx === 0 && (
-              <span className="absolute left-1.5 top-1.5 rounded-[2px] bg-indigo-vat px-1.5 py-0.5 text-[0.6875rem] font-bold text-cotton-50">
-                Primary
-              </span>
-            )}
-          </div>
-        )}
-        <p className="truncate text-[0.75rem] text-ink-soft">{img.altText}</p>
-
-        {colourValues.length > 0 && (
-          <label className="block text-[0.7rem] font-bold text-ink-soft">
-            Colour
-            <select
-              aria-label={`Assign colour for ${img.altText}`}
-              disabled={busy}
-              value={img.optionValueId ?? ""}
-              onChange={(e) => handleAssignImage(img.id, e.target.value)}
-              className="mt-0.5 min-h-[34px] w-full rounded-[2px] border border-cotton-200 bg-cotton-100 px-1.5 text-[0.75rem] font-normal text-ink"
-            >
-              <option value="">All / General</option>
-              {colourValues.map((cv) => (
-                <option key={cv.id} value={cv.id}>
-                  {cv.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1 text-[0.75rem]">
-          {idx > 0 && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => handleReorderImage(img.id, "primary")}
-              className="font-bold text-indigo-vat underline underline-offset-2"
-            >
-              Set primary
-            </button>
-          )}
-          {idx > 0 && (
-            <button
-              type="button"
-              disabled={busy}
-              aria-label="Move image earlier"
-              onClick={() => handleReorderImage(img.id, "prev")}
-              className="rounded-[2px] border border-cotton-200 px-1.5 py-0.5 font-bold text-ink"
-            >
-              &lt;
-            </button>
-          )}
-          {idx < total - 1 && (
-            <button
-              type="button"
-              disabled={busy}
-              aria-label="Move image later"
-              onClick={() => handleReorderImage(img.id, "next")}
-              className="rounded-[2px] border border-cotton-200 px-1.5 py-0.5 font-bold text-ink"
-            >
-              &gt;
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              setImgBusyId(img.id);
-              try {
-                await deleteProductImageAction(img.id, productId);
-                router.refresh();
-              } finally {
-                setImgBusyId(null);
-              }
-            }}
-            className="ml-auto font-bold text-madder underline underline-offset-4"
-          >
-            Remove
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const generalImages = images.filter((img) => img.optionValueId === null);
 
   return (
     <div className="space-y-8">
-      {/* Colour variants manager */}
-      <section className="space-y-4 border border-cotton-200 bg-cotton-100 p-6">
+      {/* Main simplified Product Varieties section */}
+      <section className="space-y-5 border border-cotton-200 bg-cotton-100 p-6">
         <div className="space-y-1">
-          <h2 className="type-h3 text-ink">Colour variants</h2>
+          <h2 className="type-h3 text-ink">Product Varieties</h2>
           <p className="text-[0.875rem] text-ink-soft">
-            Add custom colour names (for example: Pale Lavender, Baby Pink).
-            Upload or assign images to each colour so selecting a colour on the
-            product page switches its gallery automatically.
+            All varieties share the same price and total stock quantity set
+            above. Each variety only needs a name and its image.
           </p>
         </div>
 
-        {colourError && (
-          <p role="alert" className="text-[0.875rem] text-madder">
-            {colourError}
+        {error && (
+          <p
+            role="alert"
+            className="border border-madder/40 bg-cotton-50 p-3 text-[0.875rem] text-madder"
+          >
+            {error}
+          </p>
+        )}
+        {status && (
+          <p
+            role="status"
+            className="border border-indigo-vat/30 bg-cotton-50 p-3 text-[0.875rem] font-bold text-indigo-vat"
+          >
+            {status}
           </p>
         )}
 
-        <form
-          onSubmit={handleAddColour}
-          className="flex flex-col gap-3 sm:flex-row sm:items-end"
-        >
-          <div className="flex-1">
-            <TextField
-              id="new-colour-name"
-              label="New colour name"
-              placeholder="Pale Lavender"
-              value={newColourName}
-              onChange={(e) => setNewColourName(e.target.value)}
-            />
-          </div>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={colourBusy}
-            className="sm:w-auto"
-          >
-            Add colour
-          </Button>
-        </form>
-
-        {colourValues.length > 0 && (
-          <div className="space-y-4 pt-2">
-            {colourValues.map((cv) => {
-              const colourImages = images.filter(
-                (img) => img.optionValueId === cv.id
-              );
-              const isEditing = editingValueId === cv.id;
+        {/* Existing varieties list */}
+        {varieties.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {varieties.map((v) => {
+              const linkedImages = images.filter((img) => img.optionValueId === v.id);
+              const primaryImg = linkedImages[0] ?? null;
+              const isBusy = busyId === v.id;
+              const isEditing = editingId === v.id;
 
               return (
                 <div
-                  key={cv.id}
-                  className="space-y-3 border border-cotton-200 bg-cotton-50 p-4"
+                  key={v.id}
+                  className="flex flex-col gap-3 border border-cotton-200 bg-cotton-50 p-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    {isEditing ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="text"
-                          aria-label="Edit colour name"
-                          value={editingLabel}
-                          onChange={(e) => setEditingLabel(e.target.value)}
-                          className="min-h-[38px] rounded-[2px] border border-cotton-200 bg-cotton-100 px-3 text-[0.875rem] text-ink"
+                  <div className="flex items-start gap-3">
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-[2px] border border-cotton-200 bg-cotton-100">
+                      {primaryImg?.url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={primaryImg.url}
+                          alt={v.label}
+                          className="h-full w-full object-cover"
                         />
-                        <Button
-                          type="button"
-                          variant="primary"
-                          isLoading={colourBusy}
-                          onClick={() => handleRenameColour(cv.id)}
-                        >
-                          Save
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() => {
-                            setEditingValueId(null);
-                            setEditingLabel("");
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="text-[1rem] font-bold text-ink">
-                          {cv.label}
-                        </h3>
-                        <span className="text-[0.8125rem] text-ink-soft">
-                          ({colourImages.length} image
-                          {colourImages.length === 1 ? "" : "s"})
-                        </span>
-                      </div>
-                    )}
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center p-1 text-center text-[0.7rem] text-ink-soft">
+                          No image
+                        </div>
+                      )}
+                    </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-[0.8125rem]">
-                      <label className="cursor-pointer font-bold text-indigo-vat underline underline-offset-4">
-                        Upload photos for {cv.label}
-                        <input
-                          type="file"
-                          multiple
-                          accept="image/jpeg,image/png,image/webp"
-                          disabled={uploading}
-                          onChange={async (e) => {
-                            const input = e.currentTarget;
-                            await uploadFilesForTarget(
-                              Array.from(input.files ?? []),
-                              cv.id
-                            );
-                            input.value = "";
-                          }}
-                          className="sr-only"
-                        />
-                      </label>
-                      {!isEditing && (
+                    <div className="min-w-0 flex-1 space-y-2">
+                      {isEditing ? (
+                        <div className="flex flex-col gap-2">
+                          <input
+                            type="text"
+                            aria-label="Edit variety name"
+                            value={editingName}
+                            onChange={(e) => setEditingName(e.target.value)}
+                            className="min-h-[38px] w-full rounded-[2px] border border-cotton-200 bg-cotton-100 px-2.5 text-[0.875rem] text-ink"
+                          />
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              variant="primary"
+                              isLoading={isBusy}
+                              onClick={() => handleRenameVariety(v.id)}
+                            >
+                              Save
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() => {
+                                setEditingId(null);
+                                setEditingName("");
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="truncate text-[1rem] font-bold text-ink">
+                          {v.label}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-3 text-[0.8125rem]">
+                        <label className="cursor-pointer font-bold text-indigo-vat underline underline-offset-4">
+                          {primaryImg ? "Replace image" : "Upload image"}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={isBusy}
+                            onChange={(e) => {
+                              const file = e.currentTarget.files?.[0];
+                              e.currentTarget.value = "";
+                              if (file) {
+                                void handleReplaceVarietyImage(
+                                  v.id,
+                                  v.label,
+                                  file,
+                                  primaryImg?.id
+                                );
+                              }
+                            }}
+                            className="sr-only"
+                          />
+                        </label>
+                        {!isEditing && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setEditingId(v.id);
+                              setEditingName(v.label);
+                            }}
+                            className="font-bold text-ink-soft underline underline-offset-4 hover:text-ink"
+                          >
+                            Edit name
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => {
-                            setEditingValueId(cv.id);
-                            setEditingLabel(cv.label);
-                          }}
-                          className="font-bold text-ink-soft underline underline-offset-4 hover:text-ink"
+                          disabled={isBusy}
+                          onClick={() => handleRemoveVariety(v.id, v.label)}
+                          className="font-bold text-madder underline underline-offset-4"
                         >
-                          Rename
+                          Remove
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={colourBusy}
-                        onClick={() => handleDeleteColour(cv.id, cv.label)}
-                        className="font-bold text-madder underline underline-offset-4"
-                      >
-                        Remove colour
-                      </button>
+                      </div>
                     </div>
                   </div>
-
-                  {colourImages.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      {colourImages.map((img, idx) =>
-                        renderImageCard(img, idx, colourImages.length)
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-[0.8125rem] text-ink-soft">
-                      No photos linked to {cv.label} yet. Upload photos above or
-                      assign an existing image below.
-                    </p>
-                  )}
                 </div>
               );
             })}
           </div>
         )}
+
+        {/* Add Another Variety form (only 2 fields: Variety Name + Variety Image) */}
+        <form
+          onSubmit={handleAddVariety}
+          className="space-y-4 border border-dashed border-indigo-vat/40 bg-cotton-50 p-4"
+        >
+          <p className="text-[0.875rem] font-bold text-ink">
+            Add Another Variety
+          </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+            <label className="flex flex-col gap-1 text-[0.875rem] font-bold text-ink">
+              Variety Name
+              <input
+                type="text"
+                placeholder="Yellow Flowers"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="min-h-[44px] rounded-[4px] border border-cotton-200 bg-cotton-100/60 px-3 text-[0.9375rem] font-normal text-ink"
+              />
+            </label>
+
+            <div className="flex flex-col gap-1">
+              <span className="text-[0.875rem] font-bold text-ink">
+                Variety Image Upload
+              </span>
+              <div className="flex items-center gap-3">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[4px] border border-indigo-vat bg-cotton-100 px-4 text-[0.875rem] font-bold text-indigo-vat hover:bg-cotton-200/50">
+                  <span>{newFile ? "Change image" : "Choose image"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleSelectNewFile}
+                    className="sr-only"
+                  />
+                </label>
+                {newPreview && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={newPreview}
+                    alt="Selected variety preview"
+                    className="h-11 w-11 rounded-[2px] border border-cotton-200 object-cover"
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+
+          <Button type="submit" variant="primary" isLoading={adding}>
+            Add Another Variety
+          </Button>
+        </form>
       </section>
 
-      {/* General product image uploader */}
+      {/* General / unassigned product photos (preserves existing images safely) */}
       <section className="space-y-4 border border-cotton-200 bg-cotton-100 p-6">
-        <div className="space-y-1">
-          <h2 className="type-h3 text-ink">Product photographs</h2>
-          <p className="text-[0.875rem] text-ink-soft">
-            Allowed formats: JPG, PNG, WebP (max 8 MB per image, no SVG).
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="type-h3 text-ink">General product photos</h2>
+            <p className="text-[0.8125rem] text-ink-soft">
+              Shown when a product has no varieties or a variety has no image yet.
+              JPG, PNG, or WebP (max 8 MB).
+            </p>
+          </div>
+          <label className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-[4px] border border-indigo-vat bg-cotton-50 px-4 text-[0.8125rem] font-bold text-indigo-vat hover:bg-cotton-200/40">
+            <span>{uploadingGeneral ? "Uploading..." : "Upload general photo"}</span>
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              disabled={uploadingGeneral}
+              onChange={handleGeneralUpload}
+              className="sr-only"
+            />
+          </label>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField
-            id="img-alt"
-            label="Alt text description (optional, for accessibility)"
-            placeholder="Pale lavender crochet daisy bouquet"
-            value={altText}
-            onChange={(e) => setAltText(e.target.value)}
-          />
-
-          {colourValues.length > 0 && (
-            <label className="flex flex-col gap-1 text-[0.875rem] font-bold text-ink">
-              Assign uploaded images to colour
-              <select
-                value={uploadColourId}
-                onChange={(e) => setUploadColourId(e.target.value)}
-                className="min-h-[44px] rounded-[4px] border border-cotton-200 bg-cotton-50 px-3 text-[0.9375rem] font-normal text-ink"
-              >
-                <option value="">All / General (no specific colour)</option>
-                {colourValues.map((cv) => (
-                  <option key={cv.id} value={cv.id}>
-                    {cv.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-
-        <label
-          htmlFor="img-file"
-          className={`flex min-h-[116px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[4px] border-2 border-dashed border-indigo-vat/50 bg-cotton-50 px-6 py-6 text-center transition-colors hover:border-indigo-vat hover:bg-cotton-200/35 active:bg-cotton-200/60 focus-within:outline-2 focus-within:outline-marigold focus-within:outline-offset-2 ${
-            uploading ? "cursor-wait opacity-70" : ""
-          }`}
-        >
-          <input
-            id="img-file"
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp"
-            disabled={uploading}
-            onChange={handleFileUpload}
-            className="sr-only"
-          />
-          <span className="inline-flex min-h-[40px] items-center justify-center rounded-[4px] bg-indigo-vat px-5 text-[0.875rem] font-bold text-cotton-50">
-            {uploading ? "Uploading..." : "Choose product images"}
-          </span>
-          <span className="text-[0.8125rem] text-ink-soft">
-            Click anywhere in this area or press Enter to browse files
-          </span>
-        </label>
-
-        {uploadStatus && (
-          <p role="status" className="text-[0.875rem] font-bold text-indigo-vat">
-            {uploadStatus}
-          </p>
-        )}
-
-        {uploadError && (
-          <p role="alert" className="text-[0.875rem] text-madder">
-            {uploadError}
-          </p>
-        )}
-
-        {pendingPreviews.length > 0 && (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {pendingPreviews.map((p, idx) => (
+        {generalImages.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {generalImages.map((img, idx) => (
               <div
-                key={`${p.name}-${idx}`}
-                className="space-y-1.5 border border-dashed border-indigo-vat/40 bg-cotton-50 p-2"
+                key={img.id}
+                className="flex flex-col space-y-2 border border-cotton-200 bg-cotton-50 p-2"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={p.previewUrl}
-                  alt={p.name}
-                  className="aspect-[4/5] w-full object-cover"
-                />
-                <p className="truncate text-[0.75rem] font-bold text-ink">
-                  {p.status === "uploading"
-                    ? "Uploading..."
-                    : p.status === "done"
-                      ? "Uploaded"
-                      : p.error ?? "Failed"}
-                </p>
+                {img.url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={img.url}
+                    alt={img.altText}
+                    className="aspect-[4/5] w-full object-cover"
+                  />
+                )}
+                {varieties.length > 0 && (
+                  <select
+                    aria-label={`Assign ${img.altText} to variety`}
+                    value=""
+                    onChange={async (e) => {
+                      if (!e.target.value) return;
+                      await assignImageToOptionValueAction({
+                        imageId: img.id,
+                        productId,
+                        optionValueId: e.target.value,
+                      });
+                      router.refresh();
+                    }}
+                    className="min-h-[34px] w-full rounded-[2px] border border-cotton-200 bg-cotton-100 px-1.5 text-[0.75rem] text-ink"
+                  >
+                    <option value="">Assign to variety...</option>
+                    {varieties.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div className="mt-auto flex items-center justify-between text-[0.75rem]">
+                  {idx > 0 ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await reorderProductImageAction({
+                          imageId: img.id,
+                          productId,
+                          direction: "primary",
+                        });
+                        router.refresh();
+                      }}
+                      className="font-bold text-indigo-vat underline underline-offset-2"
+                    >
+                      Set primary
+                    </button>
+                  ) : (
+                    <span className="font-bold text-ink-soft">Primary</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await deleteProductImageAction(img.id, productId);
+                      router.refresh();
+                    }}
+                    className="font-bold text-madder underline underline-offset-4"
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
             ))}
           </div>
-        )}
-
-        {generalImages.length > 0 && (
-          <div className="space-y-2">
-            {colourValues.length > 0 && (
-              <p className="text-[0.8125rem] font-bold text-ink-soft">
-                General / unassigned images ({generalImages.length})
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {generalImages.map((img, idx) =>
-                renderImageCard(img, idx, generalImages.length)
-              )}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Other customisation options (Size, Wrap, etc.) */}
-      <section className="space-y-4 border border-cotton-200 bg-cotton-100 p-6">
-        <h2 className="type-h3 text-ink">Other customisation options</h2>
-        <p className="text-[0.875rem] text-ink-soft">
-          Add comma-separated choices (for example: Size). For priced choices
-          use <code>Label (+150)</code> (adds INR 150). Example:{" "}
-          <code>Small, Medium (+120), Large (+250)</code>.
-        </p>
-
-        {optError && (
-          <p role="alert" className="text-[0.875rem] text-madder">
-            {optError}
-          </p>
-        )}
-
-        <form
-          onSubmit={handleAddOption}
-          className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-end"
-        >
-          <div className="sm:col-span-4">
-            <TextField
-              id="opt-name"
-              label="Option name"
-              placeholder="Size or Wrapping"
-              value={optName}
-              onChange={(e) => setOptName(e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-6">
-            <TextField
-              id="opt-values"
-              label="Choices (comma separated)"
-              placeholder="Small, Medium (+120), Large (+250)"
-              value={optValues}
-              onChange={(e) => setOptValues(e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <Button type="submit" variant="secondary" className="w-full">
-              Add
-            </Button>
-          </div>
-        </form>
-
-        {options.length > 0 && (
-          <ul className="divide-y divide-cotton-200 border border-cotton-200 bg-cotton-50">
-            {options.map((opt) => (
-              <li
-                key={opt.id}
-                className="flex flex-wrap items-center justify-between gap-3 p-3 text-[0.875rem]"
-              >
-                <div>
-                  <strong className="text-ink">{opt.name}:</strong>{" "}
-                  <span className="text-ink-soft">
-                    {opt.values
-                      .map((v) =>
-                        v.priceDeltaPaise > 0
-                          ? `${v.label} (+INR ${v.priceDeltaPaise / 100})`
-                          : v.label
-                      )
-                      .join(", ")}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await deleteProductOptionAction(opt.id, productId);
-                    router.refresh();
-                  }}
-                  className="text-[0.8125rem] font-bold text-madder underline underline-offset-4"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
         )}
       </section>
     </div>

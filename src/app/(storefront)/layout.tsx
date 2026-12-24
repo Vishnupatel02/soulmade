@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { getPublicSiteSettings } from "@/modules/catalog/queries";
 import { getCartCount } from "@/modules/cart/server";
 
@@ -32,6 +33,7 @@ export default async function StorefrontLayout({
         contactPhone={settings.contactPhone}
         meeshoShopUrl={settings.meeshoShopUrl}
       />
+      <MobileBottomNav />
     </div>
   );
 }

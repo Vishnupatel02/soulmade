@@ -108,8 +108,10 @@ export function CheckoutForm({
             />
             <TextField
               id="co-email"
-              label="Email (optional, for receipts)"
+              label="Email address"
               type="email"
+              required
+              autoComplete="email"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
             />

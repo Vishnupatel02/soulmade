@@ -33,6 +33,14 @@ export const optionalEmailSchema = z
     message: "Please enter a valid email address.",
   });
 
+export const requiredEmailSchema = z
+  .string({ error: "Please enter your email address." })
+  .trim()
+  .min(1, "Please enter your email address.")
+  .max(254, "Email address is too long.")
+  .email("Please enter a valid email address.")
+  .transform((v) => v.toLowerCase());
+
 export function normalisePhone(raw: string): string {
   return raw.replace(/[^\d+]/g, "").trim();
 }
@@ -70,7 +78,7 @@ export const productEnquirySchema = z.object({
 export const customRequestSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name.").max(120),
   phone: phoneSchema,
-  email: optionalEmailSchema,
+  email: requiredEmailSchema,
   itemType: z.string().trim().min(2, "Please select or enter an item type.").max(100),
   description: z
     .string()
@@ -83,6 +91,20 @@ export const customRequestSchema = z.object({
     .trim()
     .optional()
     .transform((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)),
+  referenceImagePublicIds: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(
+          /^(local-private|supabase-private):[a-zA-Z0-9._/-]+$/,
+          "Invalid reference image identifier."
+        )
+        .max(240)
+    )
+    .max(5, "You can upload up to 5 reference photos.")
+    .optional()
+    .default([]),
   website: z.string().max(200).optional(), // honeypot
 });
 
@@ -101,7 +123,7 @@ export const contactEnquirySchema = z.object({
 export const checkoutSchema = z.object({
   contactName: z.string().trim().min(2, "Please enter your full name.").max(120),
   contactPhone: phoneSchema,
-  contactEmail: optionalEmailSchema,
+  contactEmail: requiredEmailSchema,
   line1: z.string().trim().min(4, "Please enter your street address.").max(200),
   line2: z.string().trim().max(200).optional().transform((v) => (v && v.length > 0 ? v : undefined)),
   city: z.string().trim().min(2, "Please enter your city.").max(100),

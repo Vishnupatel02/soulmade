@@ -18,6 +18,7 @@ export interface AdminCustomRequestItem {
   neededBy: string | null;
   status: "new" | "contacted" | "quoted" | "converted" | "declined" | "closed";
   adminNotes: string | null;
+  referenceImagePublicIds?: string[] | null;
 }
 
 export function AdminCustomRequestsClient({
@@ -92,6 +93,35 @@ export function AdminCustomRequestsClient({
           <p className="whitespace-pre-line border border-cotton-200 bg-cotton-50 p-3 text-[0.9375rem] text-ink">
             {item.description}
           </p>
+
+          {item.referenceImagePublicIds && item.referenceImagePublicIds.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[0.8125rem] font-bold text-ink">
+                Reference photos ({item.referenceImagePublicIds.length})
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {item.referenceImagePublicIds.map((ref, idx) => {
+                  const imgUrl = `/api/admin/custom-requests/image?ref=${encodeURIComponent(ref)}`;
+                  return (
+                    <a
+                      key={`${ref}-${idx}`}
+                      href={imgUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block overflow-hidden border border-cotton-200 bg-cotton-50 hover:border-indigo-vat"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imgUrl}
+                        alt={`Reference photo ${idx + 1} for ${item.reference}`}
+                        className="aspect-square w-full object-cover"
+                      />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1">

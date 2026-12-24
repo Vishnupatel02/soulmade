@@ -54,6 +54,7 @@ export async function submitCustomRequestAction(
       description: parsed.data.description,
       budgetRange: parsed.data.budgetRange,
       neededBy: parsed.data.neededBy,
+      referenceImagePublicIds: parsed.data.referenceImagePublicIds,
       status: "new",
     });
 

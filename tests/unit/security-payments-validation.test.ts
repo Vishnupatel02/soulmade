@@ -13,6 +13,7 @@ import {
   canShowBuyOnMeesho,
   productEnquirySchema,
   checkoutSchema,
+  customRequestSchema,
 } from "../../src/lib/validation";
 import {
   verifyRazorpayPaymentSignature,
@@ -119,10 +120,11 @@ describe("validation and safe Meesho / WhatsApp URLs", () => {
     expect(invalid.success).toBe(false);
   });
 
-  it("validates checkout pincode and fields", () => {
-    const ok = checkoutSchema.safeParse({
+  it("validates checkout pincode, fields, and mandatory email for UPI and COD", () => {
+    const okUpi = checkoutSchema.safeParse({
       contactName: "Priya Sharma",
       contactPhone: "9876543210",
+      contactEmail: "priya@example.com",
       line1: "12 MG Road",
       city: "Pune",
       state: "Maharashtra",
@@ -130,7 +132,64 @@ describe("validation and safe Meesho / WhatsApp URLs", () => {
       deliveryMethod: "courier",
       paymentMethod: "upi_manual",
     });
-    expect(ok.success).toBe(true);
+    expect(okUpi.success).toBe(true);
+
+    const missingEmailCod = checkoutSchema.safeParse({
+      contactName: "Priya Sharma",
+      contactPhone: "9876543210",
+      contactEmail: "",
+      line1: "12 MG Road",
+      city: "Pune",
+      state: "Maharashtra",
+      pincode: "411001",
+      deliveryMethod: "courier",
+      paymentMethod: "cod",
+    });
+    expect(missingEmailCod.success).toBe(false);
+
+    const invalidEmailUpi = checkoutSchema.safeParse({
+      contactName: "Priya Sharma",
+      contactPhone: "9876543210",
+      contactEmail: "not-an-email",
+      line1: "12 MG Road",
+      city: "Pune",
+      state: "Maharashtra",
+      pincode: "411001",
+      deliveryMethod: "courier",
+      paymentMethod: "upi_manual",
+    });
+    expect(invalidEmailUpi.success).toBe(false);
+  });
+
+  it("requires valid email on custom orders and accepts safe reference images", () => {
+    const missing = customRequestSchema.safeParse({
+      name: "Anita",
+      phone: "9876543210",
+      email: "",
+      itemType: "Bouquets",
+      description: "A lavender crochet bouquet for a birthday.",
+    });
+    expect(missing.success).toBe(false);
+
+    const valid = customRequestSchema.safeParse({
+      name: "Anita",
+      phone: "9876543210",
+      email: "anita@example.com",
+      itemType: "Bouquets",
+      description: "A lavender crochet bouquet for a birthday.",
+      referenceImagePublicIds: ["local-private:123456-abcdef.jpg"],
+    });
+    expect(valid.success).toBe(true);
+
+    const badRef = customRequestSchema.safeParse({
+      name: "Anita",
+      phone: "9876543210",
+      email: "anita@example.com",
+      itemType: "Bouquets",
+      description: "A lavender crochet bouquet for a birthday.",
+      referenceImagePublicIds: ["https://evil.example.com/steal.png"],
+    });
+    expect(badRef.success).toBe(false);
   });
 });
 

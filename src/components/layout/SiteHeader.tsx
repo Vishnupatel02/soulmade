@@ -7,6 +7,7 @@ import { PRIMARY_NAV_CATEGORIES, SITE_CONFIG } from "@/lib/site";
 import { buildWhatsAppUrl } from "@/lib/validation";
 import { StitchDivider } from "@/components/ui/StitchDivider";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { SearchBar } from "@/components/storefront/SearchBar";
 
 const SECONDARY_LINKS = [
   { href: "/shop", label: "All products" },
@@ -161,32 +162,13 @@ export function SiteHeader({
           </Link>
         </div>
 
-        {/* Always-sticky compact mobile search bar */}
+        {/* Always-sticky compact mobile search bar (with search & microphone icons) */}
         <div className="site-container pb-1.5 lg:hidden">
-          <form
-            onSubmit={handleSearchSubmit}
-            role="search"
-            aria-label="Mobile product search"
-            className="flex items-stretch gap-1.5"
-          >
-            <label htmlFor="header-search-mobile" className="sr-only">
-              Search products
-            </label>
-            <input
-              id="header-search-mobile"
-              type="search"
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Search bouquets, resin art, frames..."
-              className="min-h-[38px] w-full rounded-[4px] border border-cotton-200 bg-cotton-100/70 px-3 text-ink placeholder:text-ink-soft/80"
-            />
-            <button
-              type="submit"
-              className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-[4px] bg-indigo-vat px-3.5 text-[0.8125rem] font-bold text-cotton-50 hover:bg-indigo-vat-hover"
-            >
-              Search
-            </button>
-          </form>
+          <SearchBar
+            inputId="header-search-mobile"
+            compact
+            placeholder="Search bouquets, resin art, frames..."
+          />
         </div>
 
         {/* Always-sticky mobile/tablet horizontal category & nav bar */}

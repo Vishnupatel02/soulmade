@@ -94,6 +94,9 @@ export function ProductDetailClient({
             >
               {colourOption.values.map((val) => {
                 const isSelected = activeColourValueId === val.id;
+                const thumbImg = product.images.find(
+                  (img) => img.optionValueId === val.id
+                );
                 return (
                   <button
                     key={val.id}
@@ -107,20 +110,30 @@ export function ProductDetailClient({
                         [colourOption.id]: val.id,
                       }))
                     }
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border px-4 py-2 text-[0.875rem] transition-colors ${
+                    className={`inline-flex min-h-[48px] items-center gap-2.5 rounded-[4px] border px-2.5 py-1.5 text-[0.875rem] transition-colors ${
                       isSelected
                         ? "border-2 border-indigo-vat bg-cotton-100 font-bold text-ink"
                         : "border-cotton-200 bg-cotton-50 text-ink hover:border-indigo-vat/60"
                     } ${!val.isAvailable ? "cursor-not-allowed line-through opacity-45" : ""}`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`inline-block h-2.5 w-2.5 rounded-full border ${
-                        isSelected
-                          ? "border-indigo-vat bg-indigo-vat"
-                          : "border-ink-soft/40 bg-transparent"
-                      }`}
-                    />
+                    {thumbImg?.url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={thumbImg.url}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-8 w-8 shrink-0 rounded-[2px] object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={`inline-block h-2.5 w-2.5 rounded-full border ${
+                          isSelected
+                            ? "border-indigo-vat bg-indigo-vat"
+                            : "border-ink-soft/40 bg-transparent"
+                        }`}
+                      />
+                    )}
                     <span>{val.label}</span>
                   </button>
                 );

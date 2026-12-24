@@ -63,6 +63,7 @@ describe("UPI payment helpers", () => {
       checkoutSchema.safeParse({
         contactName: "Anita",
         contactPhone: "9876543210",
+        contactEmail: "anita@example.com",
         line1: "10 Park Street",
         city: "Kolkata",
         state: "West Bengal",
@@ -77,6 +78,7 @@ describe("UPI payment helpers", () => {
       checkoutSchema.safeParse({
         contactName: "Anita",
         contactPhone: "9876543210",
+        contactEmail: "anita@example.com",
         line1: "10 Park Street",
         city: "Kolkata",
         state: "West Bengal",
@@ -90,6 +92,7 @@ describe("UPI payment helpers", () => {
       checkoutSchema.safeParse({
         contactName: "Anita",
         contactPhone: "9876543210",
+        contactEmail: "anita@example.com",
         line1: "10 Park Street",
         city: "Kolkata",
         state: "West Bengal",
