@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/Button";
+import { deleteOrderAction } from "@/modules/admin/actions";
+
+export function DeleteOrderButton({
+  orderId,
+  orderNumber,
+  redirectAfter = false,
+  compact = false,
+}: {
+  orderId: string;
+  orderNumber: string;
+  redirectAfter?: boolean;
+  compact?: boolean;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleConfirmDelete() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await deleteOrderAction(orderId);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setOpen(false);
+      if (redirectAfter) {
+        router.push("/admin/orders");
+      } else {
+        router.refresh();
+      }
+    } catch {
+      setError("Could not delete order right now. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setError(null);
+          setOpen(true);
+        }}
+        className={
+          compact
+            ? "inline-flex min-h-[36px] items-center rounded-[4px] border border-madder/40 bg-cotton-50 px-3 text-[0.8125rem] font-bold text-madder hover:bg-madder/10"
+            : "inline-flex min-h-[44px] items-center rounded-[4px] border border-madder/40 bg-cotton-50 px-4 text-[0.875rem] font-bold text-madder hover:bg-madder/10"
+        }
+      >
+        Delete
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`del-order-title-${orderId}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
+          onClick={() => {
+            if (!busy) setOpen(false);
+          }}
+        >
+          <div
+            className="w-full max-w-md space-y-4 rounded-[4px] border border-cotton-200 bg-cotton-50 p-6 text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2
+              id={`del-order-title-${orderId}`}
+              className="type-h3 text-ink"
+            >
+              Delete order{" "}
+              <span className="tabular-nums">{orderNumber}</span>?
+            </h2>
+
+            <div className="space-y-2 text-[0.9375rem] text-ink-soft">
+              <p>
+                This will <strong className="text-ink">permanently delete</strong>{" "}
+                the local order record, its items, and status history.
+              </p>
+              <p className="border border-madder/30 bg-cotton-100 p-3 text-[0.875rem] text-ink">
+                <strong>Payment notice:</strong> Deleting this order does{" "}
+                <strong>not</strong> issue a refund or reverse any UPI, bank, or
+                Meesho transaction. Orders with protected gateway payment
+                records cannot be deleted.
+              </p>
+            </div>
+
+            {error && (
+              <p
+                role="alert"
+                className="border border-madder/40 bg-cotton-100 p-3 text-[0.875rem] text-madder"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-3 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleConfirmDelete}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-[4px] bg-madder px-5 text-[0.875rem] font-bold text-cotton-50 hover:bg-madder/90 disabled:opacity-60"
+              >
+                {busy ? "Deleting..." : "Delete permanently"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

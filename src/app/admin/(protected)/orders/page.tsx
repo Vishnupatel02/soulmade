@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { orders, paymentAttempts } from "@/db/schema";
 import { AdminPaymentAttemptsClient } from "@/components/admin/AdminPaymentAttemptsClient";
+import { DeleteOrderButton } from "@/components/admin/DeleteOrderButton";
 import { Price } from "@/components/ui/Price";
 import { StatusPill } from "@/components/ui/StatusPill";
 import {
@@ -49,35 +50,42 @@ export default async function AdminOrdersPage() {
           </p>
         ) : (
           rows.map((order) => (
-            <Link
+            <div
               key={order.id}
-              href={`/admin/orders/${order.id}`}
-              prefetch={false}
-              className="block space-y-2 border border-cotton-200 bg-cotton-100 p-4"
+              className="space-y-2 border border-cotton-200 bg-cotton-100 p-4"
             >
-              <div className="flex items-start justify-between gap-2">
-                <p className="tabular-nums font-bold text-indigo-vat">
-                  {order.orderNumber}
+              <Link href={`/admin/orders/${order.id}`} prefetch={false} className="block space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="tabular-nums font-bold text-indigo-vat">
+                    {order.orderNumber}
+                  </p>
+                  <StatusPill
+                    label={
+                      ORDER_STATUS_LABELS[order.status as OrderStatus] ??
+                      order.status
+                    }
+                    tone={
+                      ORDER_STATUS_TONES[order.status as OrderStatus] ??
+                      "neutral"
+                    }
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
+                  <span>{order.contactName}</span>
+                  <Price paise={order.totalPaise} className="font-bold text-ink" />
+                </div>
+                <p className="text-[0.8125rem] text-ink-soft">
+                  {order.contactPhone} · {order.paymentMethod} ({order.paymentStatus})
                 </p>
-                <StatusPill
-                  label={
-                    ORDER_STATUS_LABELS[order.status as OrderStatus] ??
-                    order.status
-                  }
-                  tone={
-                    ORDER_STATUS_TONES[order.status as OrderStatus] ??
-                    "neutral"
-                  }
+              </Link>
+              <div className="flex justify-end pt-1">
+                <DeleteOrderButton
+                  orderId={order.id}
+                  orderNumber={order.orderNumber}
+                  compact
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
-                <span>{order.contactName}</span>
-                <Price paise={order.totalPaise} className="font-bold text-ink" />
-              </div>
-              <p className="text-[0.8125rem] text-ink-soft">
-                {order.contactPhone} · {order.paymentMethod} ({order.paymentStatus})
-              </p>
-            </Link>
+            </div>
           ))
         )}
       </div>
@@ -93,12 +101,13 @@ export default async function AdminOrdersPage() {
               <th className="px-4 py-3 font-bold">Status</th>
               <th className="px-4 py-3 font-bold">Payment</th>
               <th className="px-4 py-3 font-bold">Total</th>
+              <th className="px-4 py-3 font-bold text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-cotton-200">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-ink-soft">
+                <td colSpan={7} className="px-4 py-8 text-ink-soft">
                   No orders yet.
                 </td>
               </tr>
@@ -135,6 +144,13 @@ export default async function AdminOrdersPage() {
                   </td>
                   <td className="px-4 py-3 font-bold">
                     <Price paise={order.totalPaise} />
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <DeleteOrderButton
+                      orderId={order.id}
+                      orderNumber={order.orderNumber}
+                      compact
+                    />
                   </td>
                 </tr>
               ))

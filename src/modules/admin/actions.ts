@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
+  auditLog,
   categories,
   customers,
   customRequests,
@@ -13,6 +14,7 @@ import {
   orders,
   orderStatusHistory,
   paymentAttempts,
+  payments,
   productEnquiries,
   productImages,
   productOptions,
@@ -287,25 +289,145 @@ export async function archiveProductAction(productId: string): Promise<void> {
 
 export async function deleteProductAction(
   productId: string
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; hasOrders?: boolean; error?: string }> {
   const admin = await requireAdmin();
   const db = getDb();
   try {
-    await db.delete(products).where(eq(products.id, productId));
-    await recordAuditLog({
-      adminUserId: admin.id,
-      action: "product.deleted",
-      entityType: "product",
-      entityId: productId,
+    // Check historical order references before attempting permanent deletion
+    const orderRefRows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(orderItems)
+      .where(eq(orderItems.productId, productId));
+    if ((orderRefRows[0]?.count ?? 0) > 0) {
+      return {
+        ok: false,
+        hasOrders: true,
+        error:
+          "This product is referenced by existing order(s) and cannot be permanently deleted. Archive it instead to hide it from the storefront while preserving order history.",
+      };
+    }
+
+    const [productRow] = await db
+      .select({ id: products.id, name: products.name })
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+    if (!productRow) {
+      return { ok: false, error: "Product not found." };
+    }
+
+    // Snapshot image references so we only delete unshared storage files after commit
+    const productImgRows = await db
+      .select({ ref: productImages.cloudinaryPublicId })
+      .from(productImages)
+      .where(eq(productImages.productId, productId));
+
+    await db.transaction(async (tx) => {
+      await tx.delete(products).where(eq(products.id, productId));
+      await tx.insert(auditLog).values({
+        adminUserId: admin.id,
+        action: "product.deleted",
+        entityType: "product",
+        entityId: productId,
+        metadata: { name: productRow.name },
+      });
     });
+
+    // Delete Supabase Storage objects ONLY when no other product_images row references them
+    const uniqueRefs = [...new Set(productImgRows.map((r) => r.ref).filter(Boolean))];
+    for (const ref of uniqueRefs) {
+      const stillUsed = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(productImages)
+        .where(eq(productImages.cloudinaryPublicId, ref));
+      if ((stillUsed[0]?.count ?? 0) === 0) {
+        await deleteFromSupabaseStorage(ref);
+      }
+    }
+
     revalidatePath("/");
     revalidatePath("/shop");
     revalidatePath("/admin/products");
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin");
     return { ok: true };
   } catch {
     return {
       ok: false,
-      error: "This product is referenced by an existing order. Archive it instead.",
+      error: "Could not delete this product. If it is attached to an order, archive it instead.",
+    };
+  }
+}
+
+export async function deleteOrderAction(
+  orderId: string
+): Promise<{ ok: true; orderNumber: string } | { ok: false; error: string }> {
+  const admin = await requireAdmin();
+  const db = getDb();
+  try {
+    const [orderRow] = await db
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        totalPaise: orders.totalPaise,
+        paymentMethod: orders.paymentMethod,
+        paymentStatus: orders.paymentStatus,
+      })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+
+    if (!orderRow) {
+      return { ok: false, error: "Order not found or already deleted." };
+    }
+
+    // Protect gateway payment records (FK is also RESTRICT)
+    const paymentRows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(payments)
+      .where(eq(payments.orderId, orderId));
+
+    if ((paymentRows[0]?.count ?? 0) > 0) {
+      return {
+        ok: false,
+        error:
+          "This order has a recorded gateway payment and cannot be permanently deleted. Cancel or update its status instead. Deleting an order never refunds or reverses any real payment.",
+      };
+    }
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(paymentAttempts)
+        .set({ orderId: null })
+        .where(eq(paymentAttempts.orderId, orderId));
+      await tx
+        .update(customRequests)
+        .set({ orderId: null })
+        .where(eq(customRequests.orderId, orderId));
+
+      await tx.delete(orders).where(eq(orders.id, orderId));
+
+      await tx.insert(auditLog).values({
+        adminUserId: admin.id,
+        action: "order.deleted",
+        entityType: "order",
+        entityId: orderId,
+        metadata: {
+          orderNumber: orderRow.orderNumber,
+          totalPaise: orderRow.totalPaise,
+          paymentMethod: orderRow.paymentMethod,
+          paymentStatus: orderRow.paymentStatus,
+        },
+      });
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/orders");
+    return { ok: true, orderNumber: orderRow.orderNumber };
+  } catch {
+    return {
+      ok: false,
+      error: "Could not delete order. It may have protected payment records.",
     };
   }
 }

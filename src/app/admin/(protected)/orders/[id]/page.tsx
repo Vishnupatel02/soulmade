@@ -11,6 +11,7 @@ import {
   type OrderStatus,
 } from "@/modules/orders/state";
 import { AdminOrderStatusForm } from "@/components/admin/AdminOrderStatusForm";
+import { DeleteOrderButton } from "@/components/admin/DeleteOrderButton";
 
 export default async function AdminOrderDetailPage({
   params,
@@ -43,12 +44,19 @@ export default async function AdminOrderDetailPage({
             tone={ORDER_STATUS_TONES[order.status as OrderStatus] ?? "neutral"}
           />
         </div>
-        <Link
-          href="/admin/orders"
-          className="text-[0.875rem] font-bold text-indigo-vat underline underline-offset-4"
-        >
-          Back to orders
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/orders"
+            className="text-[0.875rem] font-bold text-indigo-vat underline underline-offset-4"
+          >
+            Back to orders
+          </Link>
+          <DeleteOrderButton
+            orderId={order.id}
+            orderNumber={order.orderNumber}
+            redirectAfter
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -4,6 +4,7 @@ import { getDb } from "@/db/client";
 import { categories, products } from "@/db/schema";
 import { Price } from "@/components/ui/Price";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { DeleteProductButton } from "@/components/admin/DeleteProductButton";
 
 export default async function AdminProductsPage() {
   const db = getDb();
@@ -49,32 +50,39 @@ export default async function AdminProductsPage() {
           </p>
         ) : (
           rows.map((p) => (
-            <Link
+            <div
               key={p.id}
-              href={`/admin/products/${p.id}`}
-              prefetch={false}
-              className="block space-y-2 border border-cotton-200 bg-cotton-100 p-4"
+              className="space-y-2 border border-cotton-200 bg-cotton-100 p-4"
             >
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-bold text-indigo-vat">{p.name}</p>
-                <StatusPill
-                  label={p.status === "published" ? "Published" : "Draft"}
-                  tone={p.status === "published" ? "success" : "neutral"}
+              <Link href={`/admin/products/${p.id}`} prefetch={false} className="block space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-bold text-indigo-vat">{p.name}</p>
+                  <StatusPill
+                    label={p.status === "published" ? "Published" : "Draft"}
+                    tone={p.status === "published" ? "success" : "neutral"}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
+                  <span className="text-ink-soft">{p.categoryName}</span>
+                  <Price paise={p.pricePaise} className="font-bold text-ink" />
+                </div>
+                <p className="text-[0.8125rem] text-ink-soft">
+                  Meesho:{" "}
+                  {p.meeshoEnabled && p.meeshoStatus === "listed" && p.meeshoUrl
+                    ? "Buy enabled"
+                    : p.meeshoStatus === "not_listed"
+                      ? "Not listed"
+                      : `${p.meeshoStatus} (hidden)`}
+                </p>
+              </Link>
+              <div className="flex justify-end pt-1">
+                <DeleteProductButton
+                  productId={p.id}
+                  productName={p.name}
+                  compact
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[0.875rem]">
-                <span className="text-ink-soft">{p.categoryName}</span>
-                <Price paise={p.pricePaise} className="font-bold text-ink" />
-              </div>
-              <p className="text-[0.8125rem] text-ink-soft">
-                Meesho:{" "}
-                {p.meeshoEnabled && p.meeshoStatus === "listed" && p.meeshoUrl
-                  ? "Buy enabled"
-                  : p.meeshoStatus === "not_listed"
-                    ? "Not listed"
-                    : `${p.meeshoStatus} (hidden)`}
-              </p>
-            </Link>
+            </div>
           ))
         )}
       </div>
@@ -90,12 +98,13 @@ export default async function AdminProductsPage() {
               <th className="px-4 py-3 font-bold">Availability</th>
               <th className="px-4 py-3 font-bold">Status</th>
               <th className="px-4 py-3 font-bold">Meesho</th>
+              <th className="px-4 py-3 font-bold text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-cotton-200">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-ink-soft">
+                <td colSpan={7} className="px-4 py-8 text-ink-soft">
                   No products yet. Add your first product above.
                 </td>
               </tr>
@@ -130,6 +139,13 @@ export default async function AdminProductsPage() {
                       : p.meeshoStatus === "not_listed"
                         ? "Not listed"
                         : `${p.meeshoStatus} (hidden)`}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <DeleteProductButton
+                      productId={p.id}
+                      productName={p.name}
+                      compact
+                    />
                   </td>
                 </tr>
               ))

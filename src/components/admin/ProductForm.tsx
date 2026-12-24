@@ -10,9 +10,9 @@ import {
 import {
   archiveProductAction,
   createProductAction,
-  deleteProductAction,
   updateProductAction,
 } from "@/modules/admin/actions";
+import { DeleteProductButton } from "@/components/admin/DeleteProductButton";
 
 export interface AdminCategoryOption {
   id: string;
@@ -87,23 +87,6 @@ export function AdminProductForm({
       return;
     }
     await archiveProductAction(product.id);
-    router.push("/admin/products");
-  }
-
-  async function handleDelete() {
-    if (!product) return;
-    if (
-      !confirm(
-        `Permanently delete "${product.name}"? Products attached to orders cannot be deleted.`
-      )
-    ) {
-      return;
-    }
-    const res = await deleteProductAction(product.id);
-    if (!res.ok) {
-      setError(res.error ?? "Could not delete product.");
-      return;
-    }
     router.push("/admin/products");
   }
 
@@ -282,14 +265,11 @@ export function AdminProductForm({
             <Button type="button" variant="secondary" onClick={handleArchive}>
               Archive
             </Button>
-            <Button
-              type="button"
-              variant="quiet"
-              onClick={handleDelete}
-              className="text-madder"
-            >
-              Delete permanently
-            </Button>
+            <DeleteProductButton
+              productId={product.id}
+              productName={product.name}
+              redirectAfter
+            />
           </div>
         )}
       </div>
