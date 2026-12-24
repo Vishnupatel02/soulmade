@@ -112,7 +112,11 @@ export async function placeOrderAction(
           error: `"${item.productName}" is no longer available.`,
         };
       }
-      if (prod.availability === "in_stock" && prod.stockQuantity < item.quantity) {
+      if (
+        prod.availability === "in_stock" &&
+        prod.stockQuantity > 0 &&
+        prod.stockQuantity < item.quantity
+      ) {
         return {
           ok: false,
           error: `Only ${prod.stockQuantity} of "${prod.name}" left in stock.`,
@@ -225,9 +229,22 @@ export async function placeOrderAction(
       customerId = created.id;
     }
 
-    // Decrement stock conditionally for in_stock products to prevent overselling
+    // Decrement stock conditionally for tracked in_stock products (stock_quantity > 0)
+    // to prevent overselling. Products marked in_stock with default stock_quantity = 0
+    // (untracked inventory from the simplified product form) remain orderable without
+    // pushing stock negative.
     for (const line of verifiedLines) {
       if (line.availability === "in_stock") {
+        const [currentProd] = await db
+          .select({ stockQuantity: products.stockQuantity })
+          .from(products)
+          .where(eq(products.id, line.productId))
+          .limit(1);
+
+        if (!currentProd || currentProd.stockQuantity <= 0) {
+          continue;
+        }
+
         const updatedRows = await db
           .update(products)
           .set({

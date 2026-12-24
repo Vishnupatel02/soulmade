@@ -108,6 +108,17 @@ export function UpiPaymentPanel({
           >
             Pay Now with {selectedAppLabel} ({amountFormatted})
           </a>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-[0.8125rem] text-ink-soft">
+            <span>UPI app didn&apos;t open?</span>
+            <button
+              type="button"
+              onClick={copyUpiId}
+              className="font-bold text-indigo-vat underline underline-offset-4"
+            >
+              {copiedUpi ? "UPI ID copied" : "Copy UPI ID"}
+            </button>
+          </div>
         </div>
       ) : (
         /* DESKTOP / LAPTOP ONLY: Scannable local QR code. No mobile app picker. */

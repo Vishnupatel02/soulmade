@@ -51,16 +51,21 @@ export function buildUpiPaymentUri(params: {
   }
 
   const amount = (params.amountPaise / 100).toFixed(2);
-  const query = new URLSearchParams({
-    pa: params.upiId.trim(),
-    pn: params.payeeName.trim() || "soulmade handcrafted gifts",
-    tr: params.orderNumber.trim(),
-    tn: `Order ${params.orderNumber.trim()}`,
-    am: amount,
-    cu: "INR",
-  });
+  const upiId = params.upiId.trim();
+  const payeeName = params.payeeName.trim() || "soulmade handcrafted gifts";
+  const orderRef = params.orderNumber.trim();
+  const note = `Order ${orderRef}`;
 
-  // Always use the standard `upi://pay` scheme so the OS UPI chooser works
-  // across Google Pay, PhonePe, Paytm, BHIM, and all other UPI apps.
-  return `upi://pay?${query.toString()}`;
+  // Use RFC 3986 percent-encoding (%20 for spaces, NOT + from URLSearchParams)
+  // because PhonePe, Google Pay, and BHIM reject or misparse + in pn/tn parameters.
+  const query = [
+    `pa=${encodeURIComponent(upiId)}`,
+    `pn=${encodeURIComponent(payeeName)}`,
+    `tr=${encodeURIComponent(orderRef)}`,
+    `tn=${encodeURIComponent(note)}`,
+    `am=${encodeURIComponent(amount)}`,
+    `cu=INR`,
+  ].join("&");
+
+  return `upi://pay?${query}`;
 }

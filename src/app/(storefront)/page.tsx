@@ -161,7 +161,26 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* 4. Customer testimonials (only rendered when real screenshot files exist) */}
+      {/* 4. About the craft */}
+      <StitchDivider />
+      <section className="site-container py-16 md:py-24">
+        <div className="mx-auto max-w-[66ch] space-y-5 text-center">
+          <h2 className="type-h2 mx-auto text-ink">About the craft</h2>
+          <p className="text-[1.0625rem] leading-[1.75] text-ink-soft">
+            Every piece at SOULMADE begins with an idea and takes shape through
+            patience, creativity and the warmth of handmade craftsmanship. From
+            carefully crocheted flowers to thoughtfully designed resin art,
+            mould art and photo frames, every creation is made with attention to
+            detail and a little piece of heart.
+          </p>
+          <p className="font-display text-[1.15rem] italic leading-relaxed text-ink">
+            We believe handmade gifts are more than just objects. They carry
+            memories, emotions and stories worth keeping.
+          </p>
+        </div>
+      </section>
+
+      {/* 5. Customer testimonials (only rendered when real screenshot files exist) */}
       {availableTestimonials.length > 0 && (
         <>
           <StitchDivider />

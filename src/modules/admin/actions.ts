@@ -899,9 +899,19 @@ export async function verifyUpiAttemptAction(
     return { ok: false, error: `Cannot confirm attempt with status "${attempt.status}".` };
   }
 
-  // Conditional stock decrement ONLY when payment is verified
+  // Conditional stock decrement ONLY when payment is verified and stock is tracked (> 0)
   for (const line of attempt.items) {
     if (line.availability === "in_stock") {
+      const [currentProd] = await db
+        .select({ stockQuantity: products.stockQuantity })
+        .from(products)
+        .where(eq(products.id, line.productId))
+        .limit(1);
+
+      if (!currentProd || currentProd.stockQuantity <= 0) {
+        continue;
+      }
+
       const updated = await db
         .update(products)
         .set({
