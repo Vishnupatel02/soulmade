@@ -14,7 +14,8 @@ export default async function AdminInventoryPage() {
     })
     .from(products)
     .where(isNull(products.archivedAt))
-    .orderBy(asc(products.stockQuantity), asc(products.name));
+    .orderBy(asc(products.stockQuantity), asc(products.name))
+    .limit(200);
 
   return (
     <div className="space-y-6">

@@ -29,6 +29,21 @@ export function AdminCustomRequestsClient({
   const [notes, setNotes] = useState<Record<string, string>>(() =>
     Object.fromEntries(items.map((i) => [i.id, i.adminNotes ?? ""]))
   );
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleUpdate(id: string, status: "contacted" | "quoted" | "declined") {
+    setBusyId(id);
+    setError(null);
+    try {
+      await updateCustomRequestAction({ id, status, adminNotes: notes[id] });
+      router.refresh();
+    } catch {
+      setError("Could not update custom request. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   if (items.length === 0) {
     return (
@@ -40,6 +55,11 @@ export function AdminCustomRequestsClient({
 
   return (
     <div className="space-y-4">
+      {error && (
+        <p role="alert" className="border border-madder/40 bg-cotton-50 p-3 text-[0.875rem] text-madder">
+          {error}
+        </p>
+      )}
       {items.map((item) => (
         <div key={item.id} className="space-y-3 border border-cotton-200 bg-cotton-100 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -94,42 +114,24 @@ export function AdminCustomRequestsClient({
               <Button
                 type="button"
                 variant="secondary"
-                onClick={async () => {
-                  await updateCustomRequestAction({
-                    id: item.id,
-                    status: "contacted",
-                    adminNotes: notes[item.id],
-                  });
-                  router.refresh();
-                }}
+                disabled={busyId === item.id}
+                onClick={() => handleUpdate(item.id, "contacted")}
               >
                 Contacted
               </Button>
               <Button
                 type="button"
                 variant="primary"
-                onClick={async () => {
-                  await updateCustomRequestAction({
-                    id: item.id,
-                    status: "quoted",
-                    adminNotes: notes[item.id],
-                  });
-                  router.refresh();
-                }}
+                isLoading={busyId === item.id}
+                onClick={() => handleUpdate(item.id, "quoted")}
               >
                 Quoted
               </Button>
               <Button
                 type="button"
                 variant="secondary"
-                onClick={async () => {
-                  await updateCustomRequestAction({
-                    id: item.id,
-                    status: "declined",
-                    adminNotes: notes[item.id],
-                  });
-                  router.refresh();
-                }}
+                disabled={busyId === item.id}
+                onClick={() => handleUpdate(item.id, "declined")}
               >
                 Decline
               </Button>

@@ -109,7 +109,7 @@ export async function authenticateAdmin(
     .limit(1);
 
   if (!user || !user.isActive) {
-    await recordAuditLog({
+    void recordAuditLog({
       action: "admin.login_failed",
       metadata: { reason: "not_found_or_inactive" },
     });
@@ -140,7 +140,7 @@ export async function authenticateAdmin(
       })
       .where(eq(adminUsers.id, user.id));
 
-    await recordAuditLog({
+    void recordAuditLog({
       adminUserId: user.id,
       action: "admin.login_failed",
       entityType: "admin_user",
@@ -157,23 +157,24 @@ export async function authenticateAdmin(
   const hdrs = await headers();
   const ip = getClientIpFromHeaders(hdrs);
 
-  await db.insert(adminSessions).values({
-    id: hashed,
-    adminUserId: user.id,
-    expiresAt,
-    ipHash: hashIp(ip),
-    userAgent: hdrs.get("user-agent")?.slice(0, 200) ?? null,
-  });
-
-  await db
-    .update(adminUsers)
-    .set({
-      failedLoginCount: 0,
-      lockedUntil: null,
-      lastLoginAt: now,
-      updatedAt: now,
-    })
-    .where(eq(adminUsers.id, user.id));
+  await Promise.all([
+    db.insert(adminSessions).values({
+      id: hashed,
+      adminUserId: user.id,
+      expiresAt,
+      ipHash: hashIp(ip),
+      userAgent: hdrs.get("user-agent")?.slice(0, 200) ?? null,
+    }),
+    db
+      .update(adminUsers)
+      .set({
+        failedLoginCount: 0,
+        lockedUntil: null,
+        lastLoginAt: now,
+        updatedAt: now,
+      })
+      .where(eq(adminUsers.id, user.id)),
+  ]);
 
   const cookieStore = await cookies();
   cookieStore.set(ADMIN_SESSION_COOKIE, rawToken, {
@@ -184,7 +185,7 @@ export async function authenticateAdmin(
     expires: expiresAt,
   });
 
-  await recordAuditLog({
+  void recordAuditLog({
     adminUserId: user.id,
     action: "admin.login_succeeded",
     entityType: "admin_user",

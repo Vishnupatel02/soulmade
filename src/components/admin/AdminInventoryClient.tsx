@@ -19,8 +19,17 @@ export function AdminInventoryClient({
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(rows.map((r) => [r.id, String(r.stockQuantity)]))
   );
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   return (
+    <div className="space-y-3">
+      {error && (
+        <p role="alert" className="border border-madder/40 bg-cotton-50 p-3 text-[0.875rem] text-madder">
+          {error}
+        </p>
+      )}
     <div className="overflow-x-auto border border-cotton-200 bg-cotton-50">
       <table className="w-full text-left text-[0.875rem]">
         <thead className="border-b border-cotton-200 bg-cotton-100">
@@ -55,22 +64,41 @@ export function AdminInventoryClient({
                   />
                 </td>
                 <td className="px-4 py-3">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={async () => {
-                      await adjustStockAction(r.id, Number(values[r.id] ?? 0));
-                      router.refresh();
-                    }}
-                  >
-                    Update stock
-                  </Button>
+                  <div className="flex items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      isLoading={busyId === r.id}
+                      onClick={async () => {
+                        setBusyId(r.id);
+                        setError(null);
+                        setSavedId(null);
+                        try {
+                          await adjustStockAction(r.id, Number(values[r.id] ?? 0));
+                          setSavedId(r.id);
+                          router.refresh();
+                        } catch {
+                          setError("Could not update stock. Please try again.");
+                        } finally {
+                          setBusyId(null);
+                        }
+                      }}
+                    >
+                      Update stock
+                    </Button>
+                    {savedId === r.id && (
+                      <span role="status" className="text-[0.8125rem] font-bold text-pistachio">
+                        Saved
+                      </span>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))
           )}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }

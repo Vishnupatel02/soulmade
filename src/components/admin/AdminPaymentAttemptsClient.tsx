@@ -75,13 +75,18 @@ export function AdminPaymentAttemptsClient({
                 onClick={async () => {
                   setBusyId(a.id);
                   setError(null);
-                  const res = await verifyUpiAttemptAction(a.id);
-                  setBusyId(null);
-                  if (!res.ok) {
-                    setError(res.error);
-                    return;
+                  try {
+                    const res = await verifyUpiAttemptAction(a.id);
+                    if (!res.ok) {
+                      setError(res.error);
+                      return;
+                    }
+                    router.refresh();
+                  } catch {
+                    setError("Could not reach the server. Please try again.");
+                  } finally {
+                    setBusyId(null);
                   }
-                  router.refresh();
                 }}
               >
                 Verify &amp; create order
@@ -93,9 +98,15 @@ export function AdminPaymentAttemptsClient({
                 onClick={async () => {
                   if (!confirm(`Reject attempt ${a.attemptReference}?`)) return;
                   setBusyId(a.id);
-                  await rejectUpiAttemptAction(a.id);
-                  setBusyId(null);
-                  router.refresh();
+                  setError(null);
+                  try {
+                    await rejectUpiAttemptAction(a.id);
+                    router.refresh();
+                  } catch {
+                    setError("Could not reject attempt. Please try again.");
+                  } finally {
+                    setBusyId(null);
+                  }
                 }}
               >
                 Reject

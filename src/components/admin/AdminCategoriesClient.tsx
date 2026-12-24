@@ -29,14 +29,19 @@ export function AdminCategoriesClient({
     const form = e.currentTarget;
     setSaving(true);
     setError(null);
-    const res = await createCategoryAction(new FormData(form));
-    setSaving(false);
-    if (!res.ok) {
-      setError(res.error ?? "Could not create category.");
-      return;
+    try {
+      const res = await createCategoryAction(new FormData(form));
+      if (!res.ok) {
+        setError(res.error ?? "Could not create category.");
+        return;
+      }
+      form.reset();
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    form.reset();
-    router.refresh();
   }
 
   return (

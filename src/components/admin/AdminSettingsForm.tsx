@@ -19,14 +19,19 @@ export function AdminSettingsForm({ settings }: { settings: PublicSiteSettings }
     setSaving(true);
     setError(null);
     setSaved(false);
-    const res = await updateSiteSettingsAction(new FormData(e.currentTarget));
-    setSaving(false);
-    if (!res.ok) {
-      setError(res.error ?? "Could not save settings.");
-      return;
+    try {
+      const res = await updateSiteSettingsAction(new FormData(e.currentTarget));
+      if (!res.ok) {
+        setError(res.error ?? "Could not save settings.");
+        return;
+      }
+      setSaved(true);
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    setSaved(true);
-    router.refresh();
   }
 
   return (

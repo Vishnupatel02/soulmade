@@ -19,18 +19,18 @@ export default async function AdminDashboardPage() {
   const db = getDb();
 
   const [
-    orderStats,
-    paidRevenue,
+    orderSummary,
     enquiryCount,
     customCount,
     lowStockCount,
     recentOrders,
   ] = await Promise.all([
-    db.select({ count: sql<number>`count(*)::int` }).from(orders),
     db
-      .select({ total: sql<number>`coalesce(sum(${orders.totalPaise}), 0)::int` })
-      .from(orders)
-      .where(eq(orders.paymentStatus, "paid")),
+      .select({
+        count: sql<number>`count(*)::int`,
+        paidTotal: sql<number>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} = 'paid'), 0)::int`,
+      })
+      .from(orders),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(productEnquiries)
@@ -57,7 +57,7 @@ export default async function AdminDashboardPage() {
   ]);
 
   const metrics = [
-    { label: "Total orders", value: String(orderStats[0]?.count ?? 0), href: "/admin/orders" },
+    { label: "Total orders", value: String(orderSummary[0]?.count ?? 0), href: "/admin/orders" },
     { label: "New product enquiries", value: String(enquiryCount[0]?.count ?? 0), href: "/admin/enquiries" },
     { label: "New custom requests", value: String(customCount[0]?.count ?? 0), href: "/admin/custom-requests" },
     { label: "Low stock items (<= 2)", value: String(lowStockCount[0]?.count ?? 0), href: "/admin/inventory" },
@@ -95,7 +95,7 @@ export default async function AdminDashboardPage() {
           Paid order revenue (live database total)
         </p>
         <p className="mt-1 font-display text-[1.75rem] font-semibold text-ink">
-          <Price paise={paidRevenue[0]?.total ?? 0} />
+          <Price paise={orderSummary[0]?.paidTotal ?? 0} />
         </p>
       </div>
 

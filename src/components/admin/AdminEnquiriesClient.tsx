@@ -25,6 +25,21 @@ export function AdminEnquiriesClient({ items }: { items: AdminEnquiryItem[] }) {
   const [notes, setNotes] = useState<Record<string, string>>(() =>
     Object.fromEntries(items.map((i) => [i.id, i.adminNotes ?? ""]))
   );
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleUpdate(id: string, status: "replied" | "closed") {
+    setBusyId(id);
+    setError(null);
+    try {
+      await updateEnquiryAction({ id, status, adminNotes: notes[id] });
+      router.refresh();
+    } catch {
+      setError("Could not update enquiry. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   if (items.length === 0) {
     return (
@@ -36,6 +51,11 @@ export function AdminEnquiriesClient({ items }: { items: AdminEnquiryItem[] }) {
 
   return (
     <div className="space-y-4">
+      {error && (
+        <p role="alert" className="border border-madder/40 bg-cotton-50 p-3 text-[0.875rem] text-madder">
+          {error}
+        </p>
+      )}
       {items.map((item) => (
         <div key={item.id} className="space-y-3 border border-cotton-200 bg-cotton-100 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -88,28 +108,16 @@ export function AdminEnquiriesClient({ items }: { items: AdminEnquiryItem[] }) {
               <Button
                 type="button"
                 variant="primary"
-                onClick={async () => {
-                  await updateEnquiryAction({
-                    id: item.id,
-                    status: "replied",
-                    adminNotes: notes[item.id],
-                  });
-                  router.refresh();
-                }}
+                isLoading={busyId === item.id}
+                onClick={() => handleUpdate(item.id, "replied")}
               >
                 Mark replied
               </Button>
               <Button
                 type="button"
                 variant="secondary"
-                onClick={async () => {
-                  await updateEnquiryAction({
-                    id: item.id,
-                    status: "closed",
-                    adminNotes: notes[item.id],
-                  });
-                  router.refresh();
-                }}
+                disabled={busyId === item.id}
+                onClick={() => handleUpdate(item.id, "closed")}
               >
                 Close
               </Button>

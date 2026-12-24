@@ -25,7 +25,8 @@ export default async function AdminProductsPage() {
     .from(products)
     .innerJoin(categories, eq(products.categoryId, categories.id))
     .where(isNull(products.archivedAt))
-    .orderBy(desc(products.updatedAt));
+    .orderBy(desc(products.updatedAt))
+    .limit(200);
 
   return (
     <div className="space-y-6">

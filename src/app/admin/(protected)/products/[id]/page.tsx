@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, eq, isNull } from "drizzle-orm";
+import { asc, eq, inArray, isNull } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   categories,
@@ -46,25 +46,33 @@ export default async function AdminEditProductPage({
       .orderBy(asc(productOptions.sortOrder)),
   ]);
 
-  const options = await Promise.all(
-    optionsRaw.map(async (opt) => {
-      const vals = await db
-        .select()
-        .from(productOptionValues)
-        .where(eq(productOptionValues.optionId, opt.id))
-        .orderBy(asc(productOptionValues.sortOrder));
-      return {
-        id: opt.id,
-        name: opt.name,
-        inputType: opt.inputType,
-        values: vals.map((v) => ({
-          id: v.id,
-          label: v.label,
-          priceDeltaPaise: v.priceDeltaPaise,
-        })),
-      };
-    })
-  );
+  const optionIds = optionsRaw.map((opt) => opt.id);
+  const allOptionValues =
+    optionIds.length > 0
+      ? await db
+          .select()
+          .from(productOptionValues)
+          .where(inArray(productOptionValues.optionId, optionIds))
+          .orderBy(asc(productOptionValues.sortOrder))
+      : [];
+
+  const valuesByOption = new Map<string, typeof allOptionValues>();
+  for (const val of allOptionValues) {
+    const list = valuesByOption.get(val.optionId);
+    if (list) list.push(val);
+    else valuesByOption.set(val.optionId, [val]);
+  }
+
+  const options = optionsRaw.map((opt) => ({
+    id: opt.id,
+    name: opt.name,
+    inputType: opt.inputType,
+    values: (valuesByOption.get(opt.id) ?? []).map((v) => ({
+      id: v.id,
+      label: v.label,
+      priceDeltaPaise: v.priceDeltaPaise,
+    })),
+  }));
 
   return (
     <div className="space-y-8">

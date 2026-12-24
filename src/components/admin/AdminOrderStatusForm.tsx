@@ -42,21 +42,26 @@ export function AdminOrderStatusForm({
     setSaving(true);
     setError(null);
     setSaved(false);
-    const res = await updateOrderStatusAction({
-      orderId,
-      toStatus,
-      note,
-      trackingNumber,
-      trackingUrl,
-    });
-    setSaving(false);
-    if (!res.ok) {
-      setError(res.error ?? "Failed to update order.");
-      return;
+    try {
+      const res = await updateOrderStatusAction({
+        orderId,
+        toStatus,
+        note,
+        trackingNumber,
+        trackingUrl,
+      });
+      if (!res.ok) {
+        setError(res.error ?? "Failed to update order.");
+        return;
+      }
+      setSaved(true);
+      setNote("");
+      router.refresh();
+    } catch {
+      setError("Could not reach the server. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    setSaved(true);
-    setNote("");
-    router.refresh();
   }
 
   return (
