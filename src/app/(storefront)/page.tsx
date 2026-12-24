@@ -61,8 +61,7 @@ export default async function HomePage() {
             </div>
 
             <p className="mx-auto max-w-[56ch] text-[1.125rem] leading-relaxed text-ink-soft">
-              Handcrafted crochet bouquets, mould art, resin art, and photo
-              frames made to gift and keep.
+              Every Creation Tells a Story, Every Gift Holds a Heart. 💗
             </p>
 
             {/* Desktop hero search bar (mobile uses the sticky header search bar only) */}
