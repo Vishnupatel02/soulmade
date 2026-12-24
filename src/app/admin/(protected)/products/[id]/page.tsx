@@ -103,6 +103,7 @@ export default async function AdminEditProductPage({
         productId={product.id}
         images={imagesRaw.map((img) => ({
           id: img.id,
+          optionValueId: img.optionValueId,
           url: resolveProductImageUrl(img.cloudinaryPublicId),
           altText: img.altText,
         }))}

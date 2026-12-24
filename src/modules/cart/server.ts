@@ -8,6 +8,8 @@ import {
   cartItems,
   carts,
   productImages,
+  productOptions,
+  productOptionValues,
   products,
   type SelectedOptionSnapshot,
 } from "@/db/schema";
@@ -226,8 +228,69 @@ export async function addToCartAction(params: {
       };
     }
 
+    // Validate selected options strictly on the server against live DB rows
+    const rawSelected = params.selectedOptions ?? [];
+    const prodOpts = await db
+      .select()
+      .from(productOptions)
+      .where(eq(productOptions.productId, product.id));
+
+    let verifiedSelected: SelectedOptionSnapshot[] = [];
+    if (prodOpts.length > 0) {
+      const optIds = prodOpts.map((o) => o.id);
+      const optVals = await db
+        .select()
+        .from(productOptionValues)
+        .where(inArray(productOptionValues.optionId, optIds));
+
+      const valsByOption = new Map<string, typeof optVals>();
+      for (const v of optVals) {
+        const list = valsByOption.get(v.optionId);
+        if (list) list.push(v);
+        else valsByOption.set(v.optionId, [v]);
+      }
+
+      for (const opt of prodOpts) {
+        const submitted = rawSelected.find(
+          (s) => s.optionName.trim().toLowerCase() === opt.name.trim().toLowerCase()
+        );
+        const candidates = valsByOption.get(opt.id) ?? [];
+
+        if (!submitted) {
+          if (opt.isRequired && candidates.length > 0) {
+            return { ok: false, error: `Please select ${opt.name}.` };
+          }
+          continue;
+        }
+
+        const matchedVal = candidates.find(
+          (v) => v.label.trim().toLowerCase() === submitted.valueLabel.trim().toLowerCase()
+        );
+        if (!matchedVal) {
+          return {
+            ok: false,
+            error: `Selected ${opt.name} option is no longer available.`,
+          };
+        }
+        if (!matchedVal.isAvailable) {
+          return {
+            ok: false,
+            error: `"${matchedVal.label}" is currently unavailable.`,
+          };
+        }
+
+        verifiedSelected.push({
+          optionName: opt.name,
+          valueLabel: matchedVal.label,
+          priceDeltaPaise: matchedVal.priceDeltaPaise,
+        });
+      }
+    } else {
+      verifiedSelected = [];
+    }
+
     const cartId = await getOrCreateCartId();
-    const selected = params.selectedOptions ?? [];
+    const selected = verifiedSelected;
     const existingRows = await db
       .select()
       .from(cartItems)

@@ -110,6 +110,10 @@ export const productImages = pgTable(
     productId: uuid("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
+    optionValueId: uuid("option_value_id").references(
+      () => productOptionValues.id,
+      { onDelete: "set null" }
+    ),
     cloudinaryPublicId: text("cloudinary_public_id").notNull(),
     altText: text("alt_text").notNull().default(""),
     sortOrder: integer("sort_order").notNull().default(0),
@@ -119,7 +123,10 @@ export const productImages = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (table) => [index("product_images_product_idx").on(table.productId)]
+  (table) => [
+    index("product_images_product_idx").on(table.productId),
+    index("product_images_option_value_idx").on(table.optionValueId),
+  ]
 );
 
 export const productOptions = pgTable(

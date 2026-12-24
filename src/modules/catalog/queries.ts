@@ -87,6 +87,7 @@ export interface PublicProductDetail extends PublicProductCard {
   isCustomisable: boolean;
   images: Array<{
     id: string;
+    optionValueId: string | null;
     url: string;
     altText: string;
     width: number | null;
@@ -378,6 +379,7 @@ export async function getPublicProductBySlug(
         if (!url) return null;
         return {
           id: img.id,
+          optionValueId: img.optionValueId,
           url,
           altText: img.altText || row.name,
           width: img.width,

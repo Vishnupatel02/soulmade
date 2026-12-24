@@ -27,6 +27,9 @@ export function AddToCartForm({
   stockQuantity,
   maxPerOrder,
   options,
+  selectedOverride,
+  onSelectedChange,
+  hiddenOptionIds = [],
 }: {
   productId: string;
   basePricePaise: number;
@@ -34,9 +37,12 @@ export function AddToCartForm({
   stockQuantity: number;
   maxPerOrder: number;
   options: ProductOption[];
+  selectedOverride?: Record<string, string>;
+  onSelectedChange?: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  hiddenOptionIds?: string[];
 }) {
   const [quantity, setQuantity] = useState(1);
-  const [selected, setSelected] = useState<Record<string, string>>(() => {
+  const [internalSelected, setInternalSelected] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     for (const opt of options) {
       const firstAvail = opt.values.find((v) => v.isAvailable);
@@ -44,6 +50,9 @@ export function AddToCartForm({
     }
     return initial;
   });
+  const selected = selectedOverride ?? internalSelected;
+  const setSelected = onSelectedChange ?? setInternalSelected;
+  const visibleOptions = options.filter((opt) => !hiddenOptionIds.includes(opt.id));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
@@ -93,7 +102,7 @@ export function AddToCartForm({
         <Price paise={effectiveUnitPaise} />
       </div>
 
-      {options.map((opt) => (
+      {visibleOptions.map((opt) => (
         <fieldset key={opt.id} className="space-y-2">
           <legend className="text-[0.8125rem] font-bold tracking-[0.01em] text-ink">
             {opt.name}

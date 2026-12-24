@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import {
   categories,
@@ -314,6 +314,7 @@ export async function addProductImageAction(params: {
   productId: string;
   imageRef: string;
   altText: string;
+  optionValueId?: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
   await requireAdmin();
   if (!params.imageRef.trim()) return { ok: false, error: "Image path is required." };
@@ -324,13 +325,186 @@ export async function addProductImageAction(params: {
     .where(eq(productImages.productId, params.productId));
   await db.insert(productImages).values({
     productId: params.productId,
+    optionValueId: params.optionValueId ?? null,
     cloudinaryPublicId: params.imageRef.trim(),
     altText: params.altText.trim(),
     sortOrder: existing[0]?.count ?? 0,
   });
   revalidatePath(`/admin/products/${params.productId}`);
   revalidatePath("/shop");
+  revalidatePath("/");
   return { ok: true };
+}
+
+export async function assignImageToOptionValueAction(params: {
+  imageId: string;
+  productId: string;
+  optionValueId: string | null;
+}): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  try {
+    const db = getDb();
+    await db
+      .update(productImages)
+      .set({ optionValueId: params.optionValueId })
+      .where(
+        and(
+          eq(productImages.id, params.imageId),
+          eq(productImages.productId, params.productId)
+        )
+      );
+    revalidatePath(`/admin/products/${params.productId}`);
+    revalidatePath("/shop");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not assign image to colour." };
+  }
+}
+
+export async function reorderProductImageAction(params: {
+  imageId: string;
+  productId: string;
+  direction: "primary" | "prev" | "next";
+}): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  try {
+    const db = getDb();
+    const all = await db
+      .select()
+      .from(productImages)
+      .where(eq(productImages.productId, params.productId))
+      .orderBy(asc(productImages.sortOrder), asc(productImages.createdAt));
+
+    const target = all.find((img) => img.id === params.imageId);
+    if (!target) return { ok: false, error: "Image not found." };
+
+    const group = all.filter((img) => img.optionValueId === target.optionValueId);
+    const idx = group.findIndex((img) => img.id === target.id);
+    if (idx === -1) return { ok: false, error: "Image not found." };
+
+    const nextGroup = [...group];
+    if (params.direction === "primary") {
+      const [moved] = nextGroup.splice(idx, 1);
+      nextGroup.unshift(moved);
+    } else if (params.direction === "prev" && idx > 0) {
+      [nextGroup[idx - 1], nextGroup[idx]] = [nextGroup[idx], nextGroup[idx - 1]];
+    } else if (params.direction === "next" && idx < nextGroup.length - 1) {
+      [nextGroup[idx + 1], nextGroup[idx]] = [nextGroup[idx], nextGroup[idx + 1]];
+    } else {
+      return { ok: true };
+    }
+
+    await Promise.all(
+      nextGroup.map((img, order) =>
+        db
+          .update(productImages)
+          .set({ sortOrder: order })
+          .where(eq(productImages.id, img.id))
+      )
+    );
+    revalidatePath(`/admin/products/${params.productId}`);
+    revalidatePath("/shop");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not reorder image." };
+  }
+}
+
+export async function addColourVariantAction(params: {
+  productId: string;
+  colourLabel: string;
+}): Promise<{ ok: true; optionValueId: string } | { ok: false; error: string }> {
+  await requireAdmin();
+  const label = params.colourLabel.trim();
+  if (!label) return { ok: false, error: "Enter a colour name." };
+  try {
+    const db = getDb();
+    const existingOpts = await db
+      .select()
+      .from(productOptions)
+      .where(eq(productOptions.productId, params.productId))
+      .orderBy(asc(productOptions.sortOrder));
+
+    let colourOpt = existingOpts.find((o) =>
+      /colou?r/i.test(o.name.trim())
+    );
+    if (!colourOpt) {
+      const [created] = await db
+        .insert(productOptions)
+        .values({
+          productId: params.productId,
+          name: "Colour",
+          inputType: "radio",
+          isRequired: true,
+          sortOrder: 0,
+        })
+        .returning();
+      colourOpt = created;
+    }
+
+    const existingVals = await db
+      .select()
+      .from(productOptionValues)
+      .where(eq(productOptionValues.optionId, colourOpt.id));
+
+    if (existingVals.some((v) => v.label.trim().toLowerCase() === label.toLowerCase())) {
+      return { ok: false, error: `"${label}" already exists for this product.` };
+    }
+
+    const [createdVal] = await db
+      .insert(productOptionValues)
+      .values({
+        optionId: colourOpt.id,
+        label,
+        priceDeltaPaise: 0,
+        isAvailable: true,
+        sortOrder: existingVals.length,
+      })
+      .returning({ id: productOptionValues.id });
+
+    revalidatePath(`/admin/products/${params.productId}`);
+    return { ok: true, optionValueId: createdVal.id };
+  } catch {
+    return { ok: false, error: "Could not add colour variant." };
+  }
+}
+
+export async function renameOptionValueAction(params: {
+  optionValueId: string;
+  productId: string;
+  newLabel: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  const label = params.newLabel.trim();
+  if (!label) return { ok: false, error: "Colour name cannot be empty." };
+  try {
+    const db = getDb();
+    await db
+      .update(productOptionValues)
+      .set({ label })
+      .where(eq(productOptionValues.id, params.optionValueId));
+    revalidatePath(`/admin/products/${params.productId}`);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not rename colour variant." };
+  }
+}
+
+export async function deleteOptionValueAction(params: {
+  optionValueId: string;
+  productId: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  await requireAdmin();
+  try {
+    const db = getDb();
+    await db
+      .delete(productOptionValues)
+      .where(eq(productOptionValues.id, params.optionValueId));
+    revalidatePath(`/admin/products/${params.productId}`);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not remove colour variant." };
+  }
 }
 
 export async function deleteProductImageAction(
