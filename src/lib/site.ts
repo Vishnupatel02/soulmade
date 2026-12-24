@@ -40,13 +40,6 @@ export const PRIMARY_NAV_CATEGORIES = [
     slug: "photo-frames",
     summary: "Handcrafted photo frames personalised for your memories.",
   },
-] as const;
-
-/**
- * Full category list (preserves existing slugs and adds Keychains and Other).
- */
-export const CONFIRMED_CATEGORIES = [
-  ...PRIMARY_NAV_CATEGORIES,
   {
     name: "Keychains",
     slug: "keychains",
@@ -57,6 +50,13 @@ export const CONFIRMED_CATEGORIES = [
     slug: "other",
     summary: "Additional handmade gifts and one-of-a-kind craft pieces.",
   },
+] as const;
+
+/**
+ * Full category list (preserves existing slugs and includes all primary categories).
+ */
+export const CONFIRMED_CATEGORIES = [
+  ...PRIMARY_NAV_CATEGORIES,
   {
     name: "Handmade bags",
     slug: "bags",

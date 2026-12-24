@@ -2,11 +2,6 @@ import Link from "next/link";
 import { SITE_CONFIG, PRIMARY_NAV_CATEGORIES } from "@/lib/site";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
-const EXTRA_FOOTER_CATEGORIES = [
-  { name: "Keychains", slug: "keychains" },
-  { name: "Other", slug: "other" },
-] as const;
-
 export function SiteFooter({
   brandName,
   contactEmail,
@@ -98,16 +93,6 @@ export function SiteFooter({
             </p>
             <ul className="space-y-2.5 text-[0.9375rem] text-cotton-50/85">
               {PRIMARY_NAV_CATEGORIES.map((category) => (
-                <li key={category.slug}>
-                  <Link
-                    href={`/category/${category.slug}`}
-                    className="hover:text-cotton-50 hover:underline underline-offset-4"
-                  >
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-              {EXTRA_FOOTER_CATEGORIES.map((category) => (
                 <li key={category.slug}>
                   <Link
                     href={`/category/${category.slug}`}
