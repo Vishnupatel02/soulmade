@@ -45,7 +45,7 @@ export default async function HomePage() {
           <BrandLogo
             decorative
             eager
-            className="h-auto w-[min(92vw,520px)] object-contain opacity-[0.16] sm:w-[min(80vw,640px)] lg:w-[min(65vw,820px)]"
+            className="h-auto w-[min(92vw,520px)] object-contain opacity-[0.16] mix-blend-multiply sm:w-[min(80vw,640px)] lg:w-[min(65vw,820px)]"
           />
         </div>
 
@@ -92,36 +92,33 @@ export default async function HomePage() {
 
       <StitchDivider className="hidden md:block" />
 
-      {/* 2. Primary categories (desktop only; mobile uses sticky category bar) */}
-      <section className="site-container hidden py-16 md:block md:py-24">
-        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      {/* 2. Compact single-row categories (fits in one row on desktop; smooth horizontal scroll on mobile) */}
+      <section className="site-container py-8 md:py-12">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="type-h2 text-ink">Browse by category</h2>
-            <p className="mt-2 max-w-[54ch] text-ink-soft">
+            <p className="mt-1 max-w-[54ch] text-[0.9375rem] text-ink-soft">
               Explore our main gift categories or browse all published pieces.
             </p>
           </div>
           <Link
             href="/shop"
-            className="text-[0.9375rem] font-bold text-indigo-vat underline underline-offset-4"
+            className="text-[0.875rem] font-bold text-indigo-vat underline underline-offset-4"
           >
             View all products
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="no-scrollbar flex flex-nowrap items-stretch gap-2.5 overflow-x-auto pb-1">
           {PRIMARY_NAV_CATEGORIES.map((category) => (
             <Link
               key={category.slug}
               href={`/category/${category.slug}`}
-              className="group flex flex-col border border-cotton-200 bg-cotton-100 p-5 hover:border-indigo-vat"
+              className="group flex min-w-0 shrink-0 flex-col justify-center border border-cotton-200 bg-cotton-100 px-3.5 py-2.5 hover:border-indigo-vat md:flex-1 md:px-4 md:py-3"
             >
-              <h3 className="font-display text-[1.35rem] font-medium text-ink group-hover:underline underline-offset-4">
+              <span className="whitespace-nowrap font-display text-[1rem] font-medium leading-tight text-ink group-hover:underline underline-offset-4 md:text-[1.0625rem]">
                 {category.name}
-              </h3>
-              <p className="mt-2 text-[0.9375rem] text-ink-soft">
-                {category.summary}
-              </p>
+              </span>
             </Link>
           ))}
         </div>
