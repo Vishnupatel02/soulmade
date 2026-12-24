@@ -19,10 +19,15 @@ import { MeeshoSection } from "@/components/storefront/MeeshoSection";
 import { TestimonialScreenshot } from "@/components/storefront/TestimonialScreenshot";
 
 export default async function HomePage() {
-  const [settings, { products: featuredProducts }] = await Promise.all([
+  const [settings, { products: publishedProducts }] = await Promise.all([
     getPublicSiteSettings(),
-    getPublicProducts({ featuredOnly: true, limit: 6 }),
+    getPublicProducts({ limit: 6 }),
   ]);
+
+  // Show featured products first, automatically including newly published pieces.
+  const homepageProducts = [...publishedProducts].sort(
+    (a, b) => Number(b.isFeatured) - Number(a.isFeatured)
+  );
 
   const brandName = settings.storeName?.trim() || SITE_CONFIG.brandName;
   const availableTestimonials = TESTIMONIAL_SCREENSHOTS.filter((shot) =>
@@ -46,7 +51,7 @@ export default async function HomePage() {
         </div>
 
         <div className="site-container relative z-10 py-16 md:py-24 lg:py-28">
-          <div className="max-w-[780px] space-y-6">
+          <div className="mx-auto flex max-w-[780px] flex-col items-center space-y-6 text-center">
             <div className="space-y-2">
               <h1 className="font-display text-[clamp(3.25rem,2rem+5vw,6.25rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-ink">
                 {brandName}
@@ -56,17 +61,17 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <p className="max-w-[56ch] text-[1.125rem] leading-relaxed text-ink-soft">
+            <p className="mx-auto max-w-[56ch] text-[1.125rem] leading-relaxed text-ink-soft">
               Handcrafted crochet bouquets, mould art, resin art, and photo
               frames made to gift and keep.
             </p>
 
             {/* Desktop hero search bar (mobile uses the sticky header search bar only) */}
-            <div className="hidden max-w-[580px] pt-1 lg:block">
+            <div className="mx-auto hidden w-full max-w-[580px] pt-1 lg:block">
               <SearchBar />
             </div>
 
-            <div className="grid grid-cols-2 items-stretch gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
+            <div className="grid w-full max-w-[420px] grid-cols-2 items-stretch gap-2.5 pt-2 sm:flex sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
               <LinkButton
                 href="/shop"
                 variant="primary"
@@ -125,11 +130,11 @@ export default async function HomePage() {
 
       <StitchDivider />
 
-      {/* 3. Featured products */}
+      {/* 3. Featured / published products */}
       <section className="site-container py-16 md:py-24">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="type-h2 text-ink">Featured pieces</h2>
-          {featuredProducts.length > 0 && (
+          {homepageProducts.length > 0 && (
             <Link
               href="/shop"
               className="text-[0.9375rem] font-bold text-indigo-vat underline underline-offset-4"
@@ -139,18 +144,18 @@ export default async function HomePage() {
           )}
         </div>
 
-        {featuredProducts.length > 0 ? (
+        {homepageProducts.length > 0 ? (
           <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
-            {featuredProducts.map((product) => (
+            {homepageProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         ) : (
           <div className="max-w-[60ch] space-y-4">
             <p className="text-ink-soft">
-              No products are featured yet. Once products and their real
-              photographs are published in the admin panel, featured pieces will
-              appear here.
+              No products are published yet. Once products and their real
+              photographs are published in the admin panel, they will appear
+              here.
             </p>
             <div className="pt-2">
               <LinkButton href="/custom-order" variant="secondary">
