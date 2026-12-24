@@ -172,8 +172,8 @@ export function SiteHeader({
           />
         </div>
 
-        {/* Always-sticky mobile/tablet horizontal category & nav bar */}
-        <div className="border-t border-cotton-200/70 bg-cotton-50 xl:hidden">
+        {/* Tablet-only horizontal category & nav bar (hidden on mobile where bottom nav is used, and on xl+ desktop) */}
+        <div className="hidden border-t border-cotton-200/70 bg-cotton-50 md:block xl:hidden">
           <nav
             aria-label="Quick categories and links"
             className="no-scrollbar site-container flex items-center gap-2 overflow-x-auto py-1.5"

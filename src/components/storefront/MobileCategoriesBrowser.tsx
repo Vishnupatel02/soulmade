@@ -5,7 +5,6 @@ import Link from "next/link";
 import { PRIMARY_NAV_CATEGORIES } from "@/lib/site";
 import type { PublicProductCard } from "@/modules/catalog/queries";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import { SearchBar } from "@/components/storefront/SearchBar";
 
 export function MobileCategoriesBrowser({
   products,
@@ -26,15 +25,6 @@ export function MobileCategoriesBrowser({
 
   return (
     <div className="md:hidden">
-      {/* Mobile search bar with search & microphone icons */}
-      <div className="border-b border-cotton-200 bg-cotton-50 px-3 py-2.5">
-        <SearchBar
-          inputId="mobile-categories-search"
-          compact
-          placeholder="Search bouquets, resin art..."
-        />
-      </div>
-
       {/* Two-column marketplace layout: compact left vertical sidebar + right product area */}
       <div className="flex min-h-[calc(100vh-240px)] items-stretch">
         {/* Left vertical category sidebar */}
