@@ -1,5 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Atkinson_Hyperlegible } from "next/font/google";
+import {
+  Fraunces,
+  Atkinson_Hyperlegible,
+  Cormorant_Garamond,
+} from "next/font/google";
 import { SITE_CONFIG } from "@/lib/site";
 import "./globals.css";
 
@@ -24,6 +28,13 @@ const atkinson = Atkinson_Hyperlegible({
   display: "swap",
 });
 
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-brand",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: SITE_CONFIG.fullBrandTitle,
@@ -38,7 +49,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${atkinson.variable}`}>
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${atkinson.variable} ${cormorant.variable}`}
+    >
       <body className="bg-cotton-50 text-ink font-sans antialiased">
         <a href="#main-content" className="skip-link">
           Skip to main content

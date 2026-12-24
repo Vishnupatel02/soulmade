@@ -15,7 +15,6 @@ import { StitchDivider } from "@/components/ui/StitchDivider";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { SearchBar } from "@/components/storefront/SearchBar";
 import { ProductCard } from "@/components/storefront/ProductCard";
-import { MeeshoSection } from "@/components/storefront/MeeshoSection";
 import { TestimonialScreenshot } from "@/components/storefront/TestimonialScreenshot";
 
 export default async function HomePage() {
@@ -46,17 +45,17 @@ export default async function HomePage() {
           <BrandLogo
             decorative
             eager
-            className="h-auto w-[min(92vw,520px)] object-contain opacity-[0.06] sm:w-[min(80vw,640px)] lg:w-[min(65vw,820px)]"
+            className="h-auto w-[min(92vw,520px)] object-contain opacity-[0.16] sm:w-[min(80vw,640px)] lg:w-[min(65vw,820px)]"
           />
         </div>
 
         <div className="site-container relative z-10 py-16 md:py-24 lg:py-28">
           <div className="mx-auto flex max-w-[780px] flex-col items-center space-y-6 text-center">
             <div className="space-y-2">
-              <h1 className="font-display text-[clamp(3.25rem,2rem+5vw,6.25rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-ink">
+              <h1 className="font-brand text-[clamp(3.6rem,2.3rem+5.2vw,6.75rem)] font-semibold leading-[0.95] tracking-[0.02em] text-ink">
                 {brandName}
               </h1>
-              <p className="font-display text-[clamp(1.35rem,1.05rem+1.2vw,2.1rem)] font-normal tracking-[0.01em] text-ink-soft">
+              <p className="font-brand text-[clamp(1.45rem,1.1rem+1.3vw,2.25rem)] font-medium tracking-[0.08em] text-ink-soft">
                 {SITE_CONFIG.brandSubtitle}
               </p>
             </div>
@@ -166,13 +165,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* 4. Optional Meesho sales channel section */}
-      <MeeshoSection
-        meeshoShopUrl={settings.meeshoShopUrl}
-        enabled={settings.meeshoSectionEnabled}
-      />
-
-      {/* 5. Customer testimonials (only rendered when real screenshot files exist) */}
+      {/* 4. Customer testimonials (only rendered when real screenshot files exist) */}
       {availableTestimonials.length > 0 && (
         <>
           <StitchDivider />

@@ -43,10 +43,20 @@ export const PRIMARY_NAV_CATEGORIES = [
 ] as const;
 
 /**
- * Full category list (preserves existing slugs and adds Mould Art, Resin Art, Photo Frames).
+ * Full category list (preserves existing slugs and adds Keychains and Other).
  */
 export const CONFIRMED_CATEGORIES = [
   ...PRIMARY_NAV_CATEGORIES,
+  {
+    name: "Keychains",
+    slug: "keychains",
+    summary: "Handmade crochet and craft keychains for bags and keys.",
+  },
+  {
+    name: "Other",
+    slug: "other",
+    summary: "Additional handmade gifts and one-of-a-kind craft pieces.",
+  },
   {
     name: "Handmade bags",
     slug: "bags",

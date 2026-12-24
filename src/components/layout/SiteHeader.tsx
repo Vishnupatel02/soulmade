@@ -77,15 +77,18 @@ export function SiteHeader({
             href="/"
             className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5"
           >
-            <BrandLogo
-              eager
-              className="h-8 w-auto max-w-[36px] shrink-0 object-contain sm:h-9 sm:max-w-[42px]"
-            />
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-cotton-200 bg-cotton-100 sm:h-10 sm:w-10">
+              <BrandLogo
+                eager
+                sizes="48px"
+                className="h-full w-full object-cover object-center"
+              />
+            </span>
             <div className="min-w-0 leading-tight">
-              <span className="block truncate font-display text-[1.25rem] font-semibold tracking-[-0.02em] text-ink sm:text-[1.45rem]">
+              <span className="block truncate font-brand text-[1.45rem] font-semibold tracking-[0.02em] text-ink sm:text-[1.7rem]">
                 {displayName}
               </span>
-              <span className="block truncate text-[0.7rem] tracking-[0.04em] text-ink-soft sm:text-[0.75rem]">
+              <span className="block truncate font-brand text-[0.78rem] font-medium tracking-[0.07em] text-ink-soft sm:text-[0.85rem]">
                 {SITE_CONFIG.brandSubtitle}
               </span>
             </div>
@@ -213,11 +216,11 @@ export function SiteHeader({
           </nav>
         </div>
 
-        {/* Always-present slim secondary link strip on desktop (zero scroll jump) */}
+        {/* Always-present slim secondary link strip on desktop (centered, zero scroll jump) */}
         <div className="hidden border-t border-cotton-200/70 bg-cotton-50 lg:block">
           <nav
             aria-label="Secondary navigation"
-            className="site-container flex flex-wrap items-center gap-5 py-1.5 text-[0.8125rem] text-ink-soft"
+            className="site-container flex flex-wrap items-center justify-center gap-5 py-1.5 text-[0.8125rem] text-ink-soft"
           >
             {SECONDARY_LINKS.map((link) => (
               <Link

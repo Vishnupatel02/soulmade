@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { PublicProductCard } from "@/modules/catalog/queries";
-import { canShowBuyOnMeesho } from "@/lib/validation";
 import { Price } from "@/components/ui/Price";
 import { StockBadge } from "@/components/ui/StockBadge";
 
@@ -84,16 +83,6 @@ export function ProductCard({ product }: { product: PublicProductCard }) {
           availability={product.availability}
           leadTimeDays={product.leadTimeDays}
         />
-        {canShowBuyOnMeesho(product) && product.meeshoUrl && (
-          <a
-            href={product.meeshoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[0.8125rem] font-bold text-indigo-vat underline underline-offset-4"
-          >
-            Buy on Meesho
-          </a>
-        )}
       </div>
     </article>
   );

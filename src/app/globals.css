@@ -43,6 +43,7 @@
   --color-madder: var(--madder);
 
   --font-display: var(--font-fraunces), Georgia, serif;
+  --font-brand: var(--font-brand), var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-atkinson), system-ui, -apple-system, sans-serif;
 }
 
@@ -92,6 +93,10 @@ textarea {
 .font-display {
   font-family: var(--font-display);
   font-optical-sizing: auto;
+}
+
+.font-brand {
+  font-family: var(--font-brand);
 }
 
 .tabular-nums {
