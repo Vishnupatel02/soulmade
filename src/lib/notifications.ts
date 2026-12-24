@@ -25,6 +25,7 @@ export interface OrderNotificationData {
   };
   items: Array<{
     productName: string;
+    selectedOptions?: string | null;
     quantity: number;
     unitPricePaise: number;
     lineTotalPaise: number;
@@ -32,6 +33,8 @@ export interface OrderNotificationData {
   totalPaise: number;
   paymentMethod: "upi_manual" | "cod";
   paymentStatus: string;
+  orderStatus?: string;
+  orderDate?: Date | string;
   orderNote: string | null;
 }
 
@@ -62,16 +65,26 @@ export function formatOwnerOrderEmail(data: OrderNotificationData): {
   ].filter(Boolean);
 
   const itemsText = data.items
-    .map(
-      (i) =>
-        `- ${i.productName} | Qty: ${i.quantity} | Unit: ${formatPaise(i.unitPricePaise)} | Line: ${formatPaise(i.lineTotalPaise)}`
-    )
+    .map((i) => {
+      const varietyPart = i.selectedOptions ? ` (${i.selectedOptions})` : "";
+      return `- ${i.productName}${varietyPart} | Qty: ${i.quantity} | Unit: ${formatPaise(i.unitPricePaise)} | Line: ${formatPaise(i.lineTotalPaise)}`;
+    })
     .join("\n");
+
+  const orderDateText = data.orderDate
+    ? new Date(data.orderDate).toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
+    : null;
 
   return {
     subject: `New order ${data.orderNumber} (${data.paymentMethod === "cod" ? "COD" : "UPI awaiting verification"})`,
     text: [
       `Order number: ${data.orderNumber}`,
+      orderDateText ? `Order date & time (IST): ${orderDateText}` : "",
+      data.orderStatus ? `Order status: ${data.orderStatus}` : "",
       `Payment method: ${paymentLabel}`,
       `Payment status: ${data.paymentStatus}`,
       "",

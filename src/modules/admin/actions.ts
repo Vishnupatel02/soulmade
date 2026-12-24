@@ -1027,6 +1027,10 @@ export async function verifyUpiAttemptAction(
     shippingAddress: attempt.shippingAddress,
     items: attempt.items.map((l) => ({
       productName: l.productName,
+      selectedOptions:
+        l.selectedOptions && l.selectedOptions.length > 0
+          ? l.selectedOptions.map((o) => `${o.optionName}: ${o.valueLabel}`).join(", ")
+          : null,
       quantity: l.quantity,
       unitPricePaise: l.unitPricePaise,
       lineTotalPaise: l.lineTotalPaise,
@@ -1034,6 +1038,8 @@ export async function verifyUpiAttemptAction(
     totalPaise: attempt.totalPaise,
     paymentMethod: "upi_manual" as const,
     paymentStatus: "paid",
+    orderStatus: "paid",
+    orderDate: createdOrder.placedAt,
     orderNote: attempt.orderNote,
   };
   const ownerEmail = formatOwnerOrderEmail(notificationData);

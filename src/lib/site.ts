@@ -10,7 +10,11 @@ export const SITE_CONFIG = {
   fullBrandTitle: "soulmade handcrafted gifts",
   tagline: "Handcrafted bouquets, mould art, resin art, and photo frames.",
   whatsappDisplay: "+91 90529 11475",
-  whatsappUrl: "https://wa.me/919052911475",
+  whatsappDefaultMessage:
+    "Hi! I visited your SOULMADE website and I'm interested in your handmade products. Could you please help me?",
+  whatsappUrl: `https://wa.me/919052911475?text=${encodeURIComponent(
+    "Hi! I visited your SOULMADE website and I'm interested in your handmade products. Could you please help me?"
+  )}`,
   instagramHandle: "@soul.made69",
   instagramUrl: "https://www.instagram.com/soul.made69/",
   logoPath: "/brand/logo.png",

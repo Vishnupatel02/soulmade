@@ -312,6 +312,10 @@ export async function placeOrderAction(
       shippingAddress,
       items: verifiedLines.map((l) => ({
         productName: l.productName,
+        selectedOptions:
+          l.selectedOptions && l.selectedOptions.length > 0
+            ? l.selectedOptions.map((o) => `${o.optionName}: ${o.valueLabel}`).join(", ")
+            : null,
         quantity: l.quantity,
         unitPricePaise: l.unitPricePaise,
         lineTotalPaise: l.lineTotalPaise,
@@ -319,6 +323,8 @@ export async function placeOrderAction(
       totalPaise,
       paymentMethod: input.paymentMethod,
       paymentStatus: "unpaid",
+      orderStatus: initialStatus,
+      orderDate: createdOrder.placedAt,
       orderNote: input.orderNote,
     };
     const ownerEmail = formatOwnerOrderEmail(ownerNotificationData);

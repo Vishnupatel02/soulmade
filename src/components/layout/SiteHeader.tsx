@@ -32,10 +32,8 @@ export function SiteHeader({
   const [searchValue, setSearchValue] = useState("");
   const displayName = brandName?.trim() || SITE_CONFIG.brandName;
   const whatsappUrl =
-    buildWhatsAppUrl(
-      whatsappNumber,
-      "Hello, I need help with soulmade handcrafted gifts."
-    ) ?? SITE_CONFIG.whatsappUrl;
+    buildWhatsAppUrl(whatsappNumber, SITE_CONFIG.whatsappDefaultMessage) ??
+    SITE_CONFIG.whatsappUrl;
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
