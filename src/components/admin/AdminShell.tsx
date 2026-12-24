@@ -32,7 +32,7 @@ export function AdminShell({
       <aside className="bg-indigo-vat text-cotton-50 md:w-60 md:shrink-0">
         <div className="flex items-center justify-between px-5 py-4 md:block md:py-6">
           <div>
-            <Link href="/admin" className="font-display text-[1.25rem] font-semibold">
+            <Link href="/admin" prefetch={false} className="font-display text-[1.25rem] font-semibold">
               Shop Admin
             </Link>
             <p className="mt-1 hidden truncate text-[0.8125rem] text-cotton-50/75 md:block">
@@ -62,6 +62,7 @@ export function AdminShell({
                 <li key={link.href}>
                   <Link
                     href={link.href}
+                    prefetch={false}
                     onClick={() => setMobileOpen(false)}
                     className={`flex min-h-[40px] items-center rounded-[2px] px-3 text-[0.9375rem] ${
                       active
@@ -79,6 +80,7 @@ export function AdminShell({
           <div className="mt-6 space-y-2 border-t border-cotton-50/15 pt-4">
             <Link
               href="/"
+              prefetch={false}
               className="flex min-h-[40px] items-center px-3 text-[0.875rem] text-cotton-50/85 hover:underline underline-offset-4"
             >
               View storefront

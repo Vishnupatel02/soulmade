@@ -1,12 +1,7 @@
 import Link from "next/link";
-import { desc, eq, isNull, lte, and, sql } from "drizzle-orm";
+import { desc, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import {
-  customRequests,
-  orders,
-  productEnquiries,
-  products,
-} from "@/db/schema";
+import { orders } from "@/db/schema";
 import { Price } from "@/components/ui/Price";
 import { StatusPill } from "@/components/ui/StatusPill";
 import {
@@ -18,37 +13,23 @@ import {
 export default async function AdminDashboardPage() {
   const db = getDb();
 
-  const [
-    orderSummary,
-    enquiryCount,
-    customCount,
-    lowStockCount,
-    recentOrders,
-  ] = await Promise.all([
-    db
-      .select({
-        count: sql<number>`count(*)::int`,
-        paidTotal: sql<number>`coalesce(sum(${orders.totalPaise}) filter (where ${orders.paymentStatus} = 'paid'), 0)::int`,
-      })
-      .from(orders),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(productEnquiries)
-      .where(eq(productEnquiries.status, "new")),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(customRequests)
-      .where(eq(customRequests.status, "new")),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(products)
-      .where(
-        and(
-          isNull(products.archivedAt),
-          eq(products.availability, "in_stock"),
-          lte(products.stockQuantity, 2)
-        )
-      ),
+  // Single round-trip for all dashboard KPIs + 1 query for recent orders
+  // (avoids saturating the serverless pool with 5 parallel queries).
+  const [summaryRows, recentOrders] = await Promise.all([
+    db.execute<{
+      total_orders: number;
+      paid_total: number;
+      new_enquiries: number;
+      new_custom_requests: number;
+      low_stock: number;
+    }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM orders) AS total_orders,
+        (SELECT coalesce(sum(total_paise), 0)::int FROM orders WHERE payment_status = 'paid') AS paid_total,
+        (SELECT count(*)::int FROM product_enquiries WHERE status = 'new') AS new_enquiries,
+        (SELECT count(*)::int FROM custom_requests WHERE status = 'new') AS new_custom_requests,
+        (SELECT count(*)::int FROM products WHERE archived_at IS NULL AND availability = 'in_stock' AND stock_quantity <= 2) AS low_stock
+    `),
     db
       .select()
       .from(orders)
@@ -56,11 +37,12 @@ export default async function AdminDashboardPage() {
       .limit(8),
   ]);
 
+  const summary = summaryRows[0];
   const metrics = [
-    { label: "Total orders", value: String(orderSummary[0]?.count ?? 0), href: "/admin/orders" },
-    { label: "New product enquiries", value: String(enquiryCount[0]?.count ?? 0), href: "/admin/enquiries" },
-    { label: "New custom requests", value: String(customCount[0]?.count ?? 0), href: "/admin/custom-requests" },
-    { label: "Low stock items (<= 2)", value: String(lowStockCount[0]?.count ?? 0), href: "/admin/inventory" },
+    { label: "Total orders", value: String(summary?.total_orders ?? 0), href: "/admin/orders" },
+    { label: "New product enquiries", value: String(summary?.new_enquiries ?? 0), href: "/admin/enquiries" },
+    { label: "New custom requests", value: String(summary?.new_custom_requests ?? 0), href: "/admin/custom-requests" },
+    { label: "Low stock items (<= 2)", value: String(summary?.low_stock ?? 0), href: "/admin/inventory" },
   ];
 
   return (
@@ -69,6 +51,7 @@ export default async function AdminDashboardPage() {
         <h1 className="type-h1 text-ink">Dashboard</h1>
         <Link
           href="/admin/products/new"
+          prefetch={false}
           className="inline-flex min-h-[44px] items-center rounded-[4px] bg-indigo-vat px-4 text-[0.875rem] font-bold text-cotton-50 hover:bg-indigo-vat-hover"
         >
           Add product
@@ -80,6 +63,7 @@ export default async function AdminDashboardPage() {
           <Link
             key={m.label}
             href={m.href}
+            prefetch={false}
             className="border border-cotton-200 bg-cotton-100 p-5 hover:border-indigo-vat"
           >
             <p className="text-[0.8125rem] font-bold text-ink-soft">{m.label}</p>
@@ -95,7 +79,7 @@ export default async function AdminDashboardPage() {
           Paid order revenue (live database total)
         </p>
         <p className="mt-1 font-display text-[1.75rem] font-semibold text-ink">
-          <Price paise={orderSummary[0]?.paidTotal ?? 0} />
+          <Price paise={summary?.paid_total ?? 0} />
         </p>
       </div>
 
@@ -104,6 +88,7 @@ export default async function AdminDashboardPage() {
           <h2 className="type-h3 text-ink">Recent orders</h2>
           <Link
             href="/admin/orders"
+            prefetch={false}
             className="text-[0.875rem] font-bold text-indigo-vat underline underline-offset-4"
           >
             View all orders
@@ -134,6 +119,7 @@ export default async function AdminDashboardPage() {
                     <td className="px-4 py-3 font-bold">
                       <Link
                         href={`/admin/orders/${order.id}`}
+                        prefetch={false}
                         className="tabular-nums text-indigo-vat underline underline-offset-4"
                       >
                         {order.orderNumber}

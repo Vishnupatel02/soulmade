@@ -54,6 +54,9 @@ export function AdminInventoryClient({
                 <td className="px-4 py-3 text-ink-soft">{r.availability}</td>
                 <td className="px-4 py-3">
                   <input
+                    id={`stock-${r.id}`}
+                    name={`stock-${r.id}`}
+                    aria-label={`Stock quantity for ${r.name}`}
                     type="number"
                     min="0"
                     value={values[r.id] ?? "0"}

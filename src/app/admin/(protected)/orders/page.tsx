@@ -52,6 +52,7 @@ export default async function AdminOrdersPage() {
             <Link
               key={order.id}
               href={`/admin/orders/${order.id}`}
+              prefetch={false}
               className="block space-y-2 border border-cotton-200 bg-cotton-100 p-4"
             >
               <div className="flex items-start justify-between gap-2">
@@ -107,6 +108,7 @@ export default async function AdminOrdersPage() {
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/orders/${order.id}`}
+                      prefetch={false}
                       className="tabular-nums font-bold text-indigo-vat underline underline-offset-4"
                     >
                       {order.orderNumber}

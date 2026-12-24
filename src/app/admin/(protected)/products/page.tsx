@@ -34,6 +34,7 @@ export default async function AdminProductsPage() {
         <h1 className="type-h1 text-ink">Products</h1>
         <Link
           href="/admin/products/new"
+          prefetch={false}
           className="inline-flex min-h-[44px] items-center rounded-[4px] bg-indigo-vat px-4 text-[0.875rem] font-bold text-cotton-50 hover:bg-indigo-vat-hover"
         >
           Add product
@@ -51,6 +52,7 @@ export default async function AdminProductsPage() {
             <Link
               key={p.id}
               href={`/admin/products/${p.id}`}
+              prefetch={false}
               className="block space-y-2 border border-cotton-200 bg-cotton-100 p-4"
             >
               <div className="flex items-start justify-between gap-3">
@@ -103,6 +105,7 @@ export default async function AdminProductsPage() {
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/products/${p.id}`}
+                      prefetch={false}
                       className="font-bold text-indigo-vat underline underline-offset-4"
                     >
                       {p.name}
