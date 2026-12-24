@@ -75,9 +75,9 @@ export function AddToCartForm({
   );
   const effectiveUnitPaise = Math.max(0, basePricePaise + totalDelta);
   const effectiveMax =
-    availability === "in_stock"
+    availability === "in_stock" && stockQuantity > 0
       ? Math.max(1, Math.min(maxPerOrder, stockQuantity))
-      : maxPerOrder;
+      : Math.max(1, maxPerOrder);
 
   async function handleAdd() {
     setLoading(true);

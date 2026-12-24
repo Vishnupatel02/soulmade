@@ -214,6 +214,7 @@ export async function addToCartAction(params: {
     }
     if (
       product.availability === "in_stock" &&
+      product.stockQuantity > 0 &&
       product.stockQuantity < qty
     ) {
       return {
@@ -309,8 +310,18 @@ export async function addToCartAction(params: {
     const unitPriceSnapshotPaise = Math.max(0, product.pricePaise + optionDelta);
 
     if (matching) {
-      const nextQty = Math.min(product.maxPerOrder, matching.quantity + qty);
-      if (product.availability === "in_stock" && nextQty > product.stockQuantity) {
+      const nextQty = matching.quantity + qty;
+      if (nextQty > product.maxPerOrder) {
+        return {
+          ok: false,
+          error: `Maximum ${product.maxPerOrder} per order for this item.`,
+        };
+      }
+      if (
+        product.availability === "in_stock" &&
+        product.stockQuantity > 0 &&
+        nextQty > product.stockQuantity
+      ) {
         return {
           ok: false,
           error: `Only ${product.stockQuantity} left in stock.`,
@@ -363,9 +374,46 @@ export async function updateCartItemQtyAction(
       .delete(cartItems)
       .where(and(eq(cartItems.id, cartItemId), eq(cartItems.cartId, cart.id)));
   } else {
+    const qty = Math.floor(quantity);
+    if (!Number.isInteger(qty) || qty < 1) {
+      return { ok: false, error: "Quantity must be at least 1." };
+    }
+    const [row] = await db
+      .select({
+        cartItemId: cartItems.id,
+        availability: products.availability,
+        stockQuantity: products.stockQuantity,
+        maxPerOrder: products.maxPerOrder,
+      })
+      .from(cartItems)
+      .innerJoin(products, eq(cartItems.productId, products.id))
+      .where(and(eq(cartItems.id, cartItemId), eq(cartItems.cartId, cart.id)))
+      .limit(1);
+
+    if (!row) return { ok: false, error: "Cart item not found." };
+    if (row.availability === "sold_out") {
+      return { ok: false, error: "This product is currently sold out." };
+    }
+    if (qty > row.maxPerOrder) {
+      return {
+        ok: false,
+        error: `Maximum ${row.maxPerOrder} per order for this item.`,
+      };
+    }
+    if (
+      row.availability === "in_stock" &&
+      row.stockQuantity > 0 &&
+      qty > row.stockQuantity
+    ) {
+      return {
+        ok: false,
+        error: `Only ${row.stockQuantity} left in stock.`,
+      };
+    }
+
     await db
       .update(cartItems)
-      .set({ quantity: Math.floor(quantity) })
+      .set({ quantity: qty })
       .where(and(eq(cartItems.id, cartItemId), eq(cartItems.cartId, cart.id)));
   }
   revalidatePath("/cart");
