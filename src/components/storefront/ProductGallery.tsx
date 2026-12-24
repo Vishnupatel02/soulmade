@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 
 export interface GalleryImage {
   id: string;
@@ -62,11 +63,13 @@ export function ProductGallery({
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={current.url}
             alt={current.altText}
-            className="h-full w-full object-cover select-none"
+            fill
+            priority={selectedIndex === 0}
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover select-none"
           />
 
           {images.length > 1 && (
@@ -110,18 +113,18 @@ export function ProductGallery({
               onClick={() => setSelectedIndex(idx)}
               aria-label={`View image ${idx + 1}: ${img.altText}`}
               aria-pressed={idx === selectedIndex}
-              className={`aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-[2px] bg-cotton-100 sm:w-full ${
+              className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-[2px] bg-cotton-100 sm:w-full ${
                 idx === selectedIndex
                   ? "outline-2 outline-marigold outline-offset-1"
                   : ""
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={img.url}
                 alt=""
-                loading="lazy"
-                className="h-full w-full object-cover"
+                fill
+                sizes="120px"
+                className="object-cover"
               />
             </button>
           ))}

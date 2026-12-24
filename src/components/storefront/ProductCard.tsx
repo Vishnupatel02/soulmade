@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { PublicProductCard } from "@/modules/catalog/queries";
 import { Price } from "@/components/ui/Price";
@@ -9,16 +10,17 @@ export function ProductCard({ product }: { product: PublicProductCard }) {
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[2px] bg-cotton-100">
         <Link
           href={`/product/${product.slug}`}
+          prefetch={false}
           aria-label={`View ${product.name}`}
           className="block h-full w-full"
         >
           {product.primaryImageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={product.primaryImageUrl}
               alt={product.primaryImageAlt}
-              loading="lazy"
-              className="product-card-image h-full w-full object-cover"
+              fill
+              sizes="(max-width: 768px) 50vw, 33vw"
+              className="product-card-image object-cover"
             />
           ) : (
             <div className="product-card-image flex h-full w-full items-center justify-center p-4 text-center text-[0.875rem] text-ink-soft">
@@ -48,6 +50,7 @@ export function ProductCard({ product }: { product: PublicProductCard }) {
             </div>
             <Link
               href={`/product/${product.slug}`}
+              prefetch={false}
               tabIndex={-1}
               className="pointer-events-auto inline-flex min-h-[36px] w-full items-center justify-center rounded-[2px] bg-indigo-vat px-3 text-[0.8125rem] font-bold text-cotton-50 hover:bg-indigo-vat-hover"
             >
@@ -58,7 +61,7 @@ export function ProductCard({ product }: { product: PublicProductCard }) {
       </div>
 
       {/* Always-visible accessible metadata (touch-friendly, zero layout shift) */}
-      <Link href={`/product/${product.slug}`} className="mt-3 block">
+      <Link href={`/product/${product.slug}`} prefetch={false} className="mt-3 block">
         <h3 className="text-[1rem] font-bold leading-snug text-ink group-hover:underline underline-offset-4">
           {product.name}
         </h3>

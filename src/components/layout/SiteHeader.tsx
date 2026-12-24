@@ -104,6 +104,7 @@ export function SiteHeader({
               <Link
                 key={category.slug}
                 href={`/category/${category.slug}`}
+                prefetch={false}
                 className="whitespace-nowrap py-2 text-[0.9rem] font-bold text-ink hover:underline underline-offset-4"
               >
                 {category.name}
@@ -181,6 +182,7 @@ export function SiteHeader({
               <Link
                 key={category.slug}
                 href={`/category/${category.slug}`}
+                prefetch={false}
                 className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-[4px] border border-cotton-200 bg-cotton-100 px-3 text-[0.8125rem] font-bold text-ink"
               >
                 {category.name}
@@ -190,6 +192,7 @@ export function SiteHeader({
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={false}
                 className="inline-flex min-h-[34px] shrink-0 items-center whitespace-nowrap rounded-[4px] border border-cotton-200 bg-cotton-50 px-3 text-[0.8125rem] text-ink-soft"
               >
                 {link.label}
@@ -208,6 +211,7 @@ export function SiteHeader({
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={false}
                 className="hover:text-ink hover:underline underline-offset-4"
               >
                 {link.label}
